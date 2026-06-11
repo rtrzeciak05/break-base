@@ -1,0 +1,137 @@
+================================================================================
+  BREAK BASE — instrukcja użytkowania
+  Osobista baza: filmy / książki / gry
+================================================================================
+
+To NIE jest wersja przeglądarkowa z folderu syf/.
+
+================================================================================
+  CO GDZIE JEST (Linux — Arch / Hyprland)
+================================================================================
+
+  Folder programu (Twoja kopia robocza — NIE repo GitHub):
+    ~/Dokumenty/break-base-electron/
+
+  Repozytorium na GitHub (czyste, do publikacji):
+    ~/Dokumenty/break-base/
+
+  Twoje dane (baza JSON — NAJWAŻNIEJSZE):
+    ~/Dokumenty/break-base-electron/data/
+      kinematografia.json
+      ksiazki.json
+      gry.json
+      settings.json
+
+  Konfiguracja folderu danych (gdy zmienisz w apce):
+    ~/Dokumenty/break-base-electron/config.json
+
+  Uruchamianie z menu (rofi / wofi):
+    Szukaj: „Break Base”
+    (wpis: ~/.local/share/applications/break-base.desktop)
+
+  Skrypty (gdybyś kiedyś potrzebował z terminala):
+    break-base-launch.sh   — odpala apę (bez wiszącego procesu po zamknięciu)
+    install-desktop.sh     — ponownie dodaje do menu (zwykle nie trzeba)
+    uruchom.sh             — to samo co launcher
+
+  Stara wersja HTML + Zen (bez zmian):
+    ~/Dokumenty/syf/
+
+================================================================================
+  JAK URUCHOMIĆ (Linux)
+================================================================================
+
+  Na co dzień: wyszukiwarka aplikacji → Break Base.
+  Bez terminala. Zamykasz okno = program się kończy.
+
+  Pierwsze uruchomienie z menu może chwilę trwać (ładowanie Electrona).
+
+================================================================================
+  JAK KORZYSTAĆ Z PROGRAMU
+================================================================================
+
+  U góry — 3 zakładki:
+    Kinematografia | Książki | Gry
+    (każda ma osobną bazę w osobnym pliku JSON)
+
+  + Dodaj nową pozycję — duży fioletowy przycisk pod tytułem
+
+  Filtry — sortowanie, reżyser/autor, typ, format, gatunki (tagi), LUB / I
+
+  Tabela — ocena (gwiazdka edytowalna), notatki (ikona), status, menu ☰
+
+  Na dole — 4 przyciski backupu (jak w starej wersji HTML):
+
+    1. Pobierz kopię bazy (Backup JSON)
+       → zapisuje plik na dysk (kopia zapasowa)
+
+    2. Wczytaj kopię (Import JSON)
+       → ZASTĘPUJE całą wybraną sekcję (kino / książki / gry)
+
+    3. Dopisz z pliku (Merge)
+       → dodaje tylko NOWE tytuły, duplikaty pomija
+
+    4. Aktualizuj gatunki z pliku
+       → aktualizuje ISTNIEJĄCE po tytule (reżyser, gatunki, opis…;
+         NIE zmienia oceny, recenzji, statusu)
+
+  Folder danych (tylko w Break Base):
+    Na dole strony — ścieżka + „Zmień folder danych…” / „Otwórz folder”
+    Menu Plik → Folder danych / Otwórz folder danych
+
+================================================================================
+  PRZENIESIENIE BAZY Z ZEN / WERSJI syf/
+================================================================================
+
+  1. W starej wersji (Zen + syf): „Pobierz kopię bazy (Backup JSON)”
+  2. W Break Base: „Wczytaj kopię (Import JSON)”
+  3. Zaznacz sekcję (Kinematografia itd.) i wybierz plik
+
+  Zen / przestrzenie / kontenery — w Break Base to już NIE dotyczy.
+  Dane są w plikach JSON w folderze data/.
+
+================================================================================
+  KOPIA ZAPASOWA — CO ROBIĆ REGULARNIE
+================================================================================
+
+  „Pobierz kopię” → zapisz plik np. na dysku zewnętrznym / chmurze.
+  Przy awarii: „Wczytaj kopię”.
+
+  Sam folder data/ też możesz skopiować ręcznie (cały katalog).
+
+================================================================================
+  WINDOWS
+================================================================================
+
+  Windows 10 / 11:
+    → ~/Dokumenty/break-base-windows.zip
+    → folder Break Base\ + Break Base.exe (Electron 34)
+
+  Windows 8.1:
+    → ~/Dokumenty/break-base-windows-8.1.zip
+    → OSOBNY build (Electron 22) — NIE ten sam folder co Win 10+
+
+  Przebudowa paczek (u Ciebie na Archu):
+    cd ~/Dokumenty/break-base-electron
+    ./packaging/build-win10.sh
+    ./packaging/build-win81.sh
+    ./packaging/zloz-paczki-wysylkowe.sh
+
+================================================================================
+  PROBLEMY (Linux)
+================================================================================
+
+  Nie ma w menu rofi:
+    cd ~/Dokumenty/break-base-electron && ./install-desktop.sh
+
+  Błąd electron / requestSingleInstanceLock:
+    unset ELECTRON_RUN_AS_NODE
+    ./break-base-launch.sh
+
+  Pusta baza po imporcie:
+    Sprawdź czy wybrałeś właściwą sekcję w modalu importu.
+
+  Dwa okna naraz:
+    Program jest jednookienkowy — drugie uruchomienie wybudza pierwsze.
+
+================================================================================

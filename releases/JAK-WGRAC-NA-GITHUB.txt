@@ -1,0 +1,18 @@
+Pliki .zip w tym folderze NIE trafiają do zwykłego commita (są w .gitignore).
+
+Dlaczego?
+  - Break Base.exe ma ~150–180 MB
+  - GitHub odrzuca pliki > 100 MB w repozytorium
+
+Co zrobić:
+  1. Wypchnij repozytorium (folder break-base) na GitHub — tylko kod + instrukcje.
+  2. Na GitHubie: Releases → Create a new release
+  3. Dołącz jako załączniki:
+       break-base-windows.zip
+       break-base-windows-8.1.zip
+  4. Użytkownicy pobierają Windows z zakładki Releases, Linux klonuje repo.
+
+Po przebudowie paczek (u developera):
+  cd ~/Dokumenty/break-base-electron
+  ./packaging/zloz-paczki-wysylkowe.sh
+  ./packaging/skladaj-repo-github.sh

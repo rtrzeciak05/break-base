@@ -1,0 +1,27 @@
+================================================================================
+  BREAK BASE — Windows 8.1
+================================================================================
+
+POBIERANIE
+  Na GitHubie: zakładka Releases → break-base-windows-8.1.zip
+  To OSOBNY build (Electron 22) — nie używaj wersji Win 10/11 na 8.1.
+
+ROZPAKOWANIE
+  Rozpakuj zip, np. D:\Gry\break-base-windows-8.1\
+
+STRUKTURA
+  break-base-windows-8.1\
+    Break Base\          ← program (Break Base.exe)
+    data\                ← Twoja baza
+
+URUCHOMIENIE
+  Break Base\Break Base.exe  (obok musi być folder data\)
+
+SKRÓT (Win 8.1)
+  Przeciągnij Break Base.exe na pulpit z trzymanym Alt — utworzy skrót.
+  Kafelek w Start: przypnij skrót do paska zadań / Start.
+
+DANE I AKTUALIZACJA
+  Jak w wersji Win 10 — folder data\ zostaw, podmień Break Base\.
+
+================================================================================

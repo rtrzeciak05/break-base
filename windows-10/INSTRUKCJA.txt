@@ -1,0 +1,32 @@
+================================================================================
+  BREAK BASE — Windows 10 / 11
+================================================================================
+
+POBIERANIE
+  Na GitHubie: zakładka Releases → break-base-windows.zip
+  (plik jest za duży na zwykły podgląd w repozytorium)
+
+ROZPAKOWANIE
+  Rozpakuj zip w dowolnym folderze, np. D:\Gry\break-base-windows\
+
+STRUKTURA
+  break-base-windows\
+    Break Base\          ← program (Break Base.exe)
+    data\                ← Twoja baza (pusty na start)
+
+PIERWSZE URUCHOMIENIE
+  1. Upewnij się, że obok folderu Break Base\ jest folder data\
+  2. Uruchom Break Base\Break Base.exe
+  3. Przy pustej bazie zobaczysz kilka przykładowych pozycji
+
+SKRÓT NA PULPICIE (Win 10/11)
+  Prawy na Break Base.exe → Wyślij do → Pulpit (utwórz skrót)
+
+TWOJE DANE
+  Pliki JSON w data\ — kopiuj ten folder przy aktualizacji programu.
+
+AKTUALIZACJA PROGRAMU
+  Zostaw data\ — podmień tylko folder Break Base\
+  Lub: Pobierz kopię w apce → nowa wersja → Wczytaj kopię
+
+================================================================================

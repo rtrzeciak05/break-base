@@ -1,0 +1,17 @@
+# Zipy z exe — za duże na zwykły git; wgrywaj przez GitHub → Releases
+releases/*.zip
+
+# Dane użytkownika (gdyby ktoś uruchomił program z tego folderu)
+linux/data/*.json
+linux/config.json
+windows-10/data/*.json
+windows-8.1/data/*.json
+
+# Dev (gdyby ktoś zrobił npm install w linux/)
+linux/node_modules/
+linux/dist/
+linux/packaging/win81/stage/
+
+# System
+.DS_Store
+Thumbs.db

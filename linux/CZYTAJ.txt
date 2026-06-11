@@ -1,0 +1,36 @@
+================================================================================
+  BREAK BASE — wersja desktop (Electron)
+  Osobna od ~/Dokumenty/syf/ — tamta wersja przeglądarkowa zostaje bez zmian.
+
+  PEŁNA INSTRUKCJA: INSTRUKCJA.txt (w tym folderze)
+================================================================================
+
+URUCHOMIENIE JAK ZWYKŁY PROGRAM (Arch / Hyprland) — ZALECANE
+  Jednorazowo:
+    cd ~/Dokumenty/break-base-electron
+    ./install-desktop.sh
+
+  Potem: wyszukiwarka aplikacji (wofi / rofi) → „Break Base”
+  Bez terminala. Zamknięcie okna = koniec programu (nic w tle).
+
+  Alternatywnie: ./uruchom.sh  (to samo, np. ze skrótu)
+
+  Pierwsze uruchomienie: może chwilę potrwać (npm/Electron).
+
+GDZIE SĄ DANE
+  Domyślnie:  ~/Dokumenty/break-base-electron/data/
+    kinematografia.json
+    ksiazki.json
+    gry.json
+    settings.json
+
+  W aplikacji na dole: „Zmień folder danych…” lub menu Plik → Folder danych.
+
+PRZENIESIENIE BAZY Z ZEN / PRZEGLĄDARKI
+  1. W starej wersji (syf): „Pobierz kopię bazy (Backup JSON)”
+  2. W Break Base: „Wczytaj kopię (Import JSON)”
+
+JEDNO OKNO
+  Druga próba uruchomienia tylko wybudza istniejące okno.
+
+================================================================================

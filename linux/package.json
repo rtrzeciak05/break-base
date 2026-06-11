@@ -1,0 +1,48 @@
+{
+  "name": "break-base",
+  "productName": "Break Base",
+  "version": "0.1.0",
+  "description": "Osobista baza filmów, książek i gier",
+  "author": "Trzeciak Radosław",
+  "main": "src/main.js",
+  "private": true,
+  "scripts": {
+    "start": "electron .",
+    "dev": "electron . --enable-logging",
+    "build:win": "electron-builder --win dir --x64",
+    "build:linux-dir": "electron-builder --linux dir",
+    "postinstall": "node -e \"try{require('fs').accessSync(require('path').join('node_modules','electron','dist','electron'));process.exit(0)}catch{require('child_process').execSync('node node_modules/electron/install.js',{stdio:'inherit'})}\""
+  },
+  "build": {
+    "appId": "pl.breakbase.app",
+    "productName": "Break Base",
+    "directories": {
+      "output": "dist/win10"
+    },
+    "files": [
+      "src/**/*",
+      "app/**/*",
+      "assets/**/*",
+      "package.json"
+    ],
+    "asar": true,
+    "win": {
+      "target": [
+        {
+          "target": "portable",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "icon": "assets/icon.png"
+    }
+  },
+  "devDependencies": {
+    "electron": "^34.5.8",
+    "electron-builder": "^25.1.8"
+  },
+  "allowScripts": {
+    "electron@34.5.8": true
+  }
+}

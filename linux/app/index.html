@@ -1,0 +1,3256 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Break Base</title>
+    <!-- ============================================================
+         CSS — wygląd strony (kolory, tabela, przyciski, panel notatek)
+         Zmienne w :root to paleta kolorów używana w całym pliku.
+         ============================================================ -->
+    <style>
+        /* Paleta kolorów — zmień tu, żeby przebarwić całą stronę */
+        :root {
+            --bg-color: #121212;
+            --container-bg: #1e1e1e;
+            --form-bg: #252525;
+            --text-color: #e0e0e0;
+            --accent-color: #bb86fc;
+            --border-color: #333;
+            --row-hover: #2a2a2a;
+            --btn-hover: #9965f4;
+            --danger-color: #cf6679;
+            --rating-color: #ffca28;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            margin: 0;
+            padding: 20px;
+            display: flex;
+            justify-content: center;
+        }
+
+        .dashboard {
+            background-color: var(--container-bg);
+            border-radius: 10px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.5);
+            padding: 25px;
+            max-width: 1300px;
+            width: 100%;
+        }
+
+        h1 {
+            text-align: center;
+            color: var(--accent-color);
+            margin-bottom: 12px;
+            font-size: 24px;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+        }
+
+        /* Przycisk otwierający modal dodawania — pod tytułem bazy */
+        .add-open-wrap {
+            display: flex;
+            justify-content: center;
+            margin-bottom: 22px;
+        }
+
+        .add-open-btn {
+            margin: 0;
+            padding: 16px 40px;
+            font-size: 16px;
+            letter-spacing: 1px;
+            border-radius: 8px;
+            width: 100%;
+            max-width: 520px;
+            box-shadow: 0 4px 14px rgba(187, 134, 252, 0.25);
+        }
+
+        .add-open-btn:hover {
+            box-shadow: 0 6px 18px rgba(187, 134, 252, 0.35);
+        }
+
+        .form-grid {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 15px;
+        }
+
+        .form-grid-meta {
+            display: grid;
+            grid-template-columns: repeat(4, minmax(0, 1fr));
+            gap: 15px;
+        }
+
+        @media (max-width: 1100px) {
+            .form-grid-meta { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+        }
+
+        @media (max-width: 700px) {
+            .form-grid-meta { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+        }
+
+        .form-group {
+            display: flex;
+            flex-direction: column;
+            min-width: 0;
+        }
+
+        .form-group.full-width {
+            grid-column: 1 / -1;
+        }
+
+        .form-group label {
+            min-height: 16px;
+        }
+
+        input, select, textarea {
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            border: 1px solid var(--border-color);
+            padding: 10px;
+            border-radius: 4px;
+            outline: none;
+            font-family: inherit;
+        }
+
+        input:focus, select:focus, textarea:focus {
+            border-color: var(--accent-color);
+        }
+
+        button {
+            background-color: var(--accent-color);
+            color: #121212;
+            border: none;
+            padding: 12px 20px;
+            border-radius: 4px;
+            cursor: pointer;
+            font-weight: bold;
+            text-transform: uppercase;
+            transition: background-color 0.2s;
+            margin-top: 15px;
+        }
+
+        button:hover {
+            background-color: var(--btn-hover);
+        }
+
+        /* --- Sekcja filtrów: rząd 7 kafelków + gatunki na całą szerokość pod spodem --- */
+        .filters {
+            display: flex;
+            flex-direction: column;
+            gap: 14px;
+            margin-bottom: 25px;
+            background-color: #181818;
+            padding: 15px;
+            border-radius: 8px;
+            border: 1px solid var(--border-color);
+            overflow: visible;
+        }
+
+        .filters-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            width: 100%;
+            border-bottom: 1px solid var(--border-color);
+            padding-bottom: 10px;
+        }
+
+        .filters-grid {
+            display: grid;
+            grid-template-columns: repeat(7, minmax(0, 1fr));
+            gap: 12px;
+            width: 100%;
+        }
+
+        @media (max-width: 1200px) {
+            .filters-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+        }
+
+        @media (max-width: 700px) {
+            .filters-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+        }
+
+        .filter-genres-block {
+            width: 100%;
+            min-width: 0;
+        }
+
+        .filters-title {
+            font-size: 12px;
+            font-weight: bold;
+            text-transform: uppercase;
+            color: #aaa;
+        }
+
+        .filter-controls {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+
+        .logic-toggle {
+            display: flex;
+            align-items: center;
+            background-color: #252525;
+            border-radius: 4px;
+            overflow: hidden;
+            border: 1px solid var(--border-color);
+        }
+
+        .logic-label {
+            font-size: 10px;
+            color: #888;
+            padding: 0 10px;
+            text-transform: uppercase;
+            font-weight: bold;
+        }
+
+        .logic-btn {
+            margin: 0;
+            padding: 6px 12px;
+            font-size: 10px;
+            border-radius: 0;
+            background-color: transparent;
+            color: #aaa;
+            transition: 0.2s;
+        }
+
+        .logic-btn.active {
+            background-color: var(--accent-color);
+            color: #121212;
+        }
+
+        .logic-btn:hover:not(.active) {
+            background-color: #333;
+        }
+
+        .reset-btn {
+            background-color: #333;
+            color: var(--danger-color);
+            border: 1px solid var(--danger-color);
+            padding: 6px 12px;
+            font-size: 11px;
+            margin: 0;
+            text-transform: uppercase;
+        }
+        .reset-btn:hover {
+            background-color: var(--danger-color);
+            color: #fff;
+        }
+
+        .filter-group {
+            display: flex;
+            flex-direction: column;
+            min-width: 0;
+            overflow: visible;
+        }
+
+        .filter-combo {
+            font-size: 13px;
+        }
+
+        #sortFilter option {
+            color: var(--text-color);
+            background-color: var(--bg-color);
+        }
+
+        #sortFilter option[value="priority"] {
+            color: #ffc107;
+            font-weight: 600;
+            background-color: #1a1a1a;
+        }
+
+        /* Tylko ramka — color na <select> farbuje całą listę w Chromium/Electron */
+        #sortFilter.sort-priority-active {
+            border-color: #ffc107;
+            box-shadow: 0 0 0 1px #ffc107;
+        }
+
+        .field-hint {
+            font-size: 11px;
+            color: #777;
+            margin: 0;
+            line-height: 1.4;
+        }
+
+        /* Własny combobox — lista po jednym kliknięciu (działa tak samo na Win/Linux) */
+        .combo-wrap {
+            position: relative;
+            width: 100%;
+        }
+
+        .combo-wrap input {
+            width: 100%;
+            box-sizing: border-box;
+            padding-right: 30px;
+        }
+
+        .combo-toggle {
+            position: absolute;
+            right: 1px;
+            top: 1px;
+            bottom: 1px;
+            width: 28px;
+            margin: 0;
+            padding: 0;
+            background: var(--bg-color);
+            color: #aaa;
+            border: none;
+            border-left: 1px solid var(--border-color);
+            border-radius: 0 3px 3px 0;
+            cursor: pointer;
+            font-size: 12px;
+            line-height: 1;
+            text-transform: none;
+            font-weight: normal;
+        }
+
+        .combo-toggle:hover {
+            background: #2a2a2a;
+            color: #fff;
+        }
+
+        .combo-wrap.open input {
+            border-color: var(--accent-color);
+            border-bottom-left-radius: 0;
+            border-bottom-right-radius: 0;
+        }
+
+        .combo-dropdown {
+            position: absolute;
+            top: 100%;
+            left: 0;
+            right: 0;
+            max-height: 220px;
+            overflow-y: auto;
+            background: var(--bg-color);
+            border: 1px solid var(--accent-color);
+            border-top: none;
+            border-radius: 0 0 4px 4px;
+            z-index: 200;
+            list-style: none;
+            margin: 0;
+            padding: 0;
+            box-shadow: 0 6px 12px rgba(0,0,0,0.4);
+        }
+
+        .combo-dropdown li {
+            padding: 8px 10px;
+            cursor: pointer;
+            font-size: 13px;
+            border-bottom: 1px solid #2a2a2a;
+        }
+
+        .combo-dropdown li:last-child { border-bottom: none; }
+
+        .combo-dropdown li:hover,
+        .combo-dropdown li.combo-active {
+            background: #333;
+            color: #fff;
+        }
+
+        .combo-dropdown li.combo-empty {
+            color: #666;
+            cursor: default;
+            font-style: italic;
+        }
+
+        .combo-dropdown li.combo-create {
+            color: var(--accent-color);
+            border-top: 1px solid #333;
+        }
+
+        .filter-group .combo-wrap input {
+            font-size: 13px;
+            padding: 8px 30px 8px 10px;
+        }
+
+        .filter-group .combo-toggle {
+            top: 0;
+            bottom: 0;
+        }
+
+        .modal-content .combo-dropdown {
+            z-index: 1100;
+        }
+
+        #multiValueHint {
+            margin: 8px 0 0;
+        }
+
+        /* Pole gatunków — fioletowe tagi + wybór pojedynczych gatunków z listy */
+        .tag-combo-host {
+            position: relative;
+            width: 100%;
+        }
+
+        .tag-combo-wrap {
+            display: flex;
+            align-items: stretch;
+            background: var(--bg-color);
+            border: 1px solid var(--border-color);
+            border-radius: 4px;
+            min-height: 42px;
+            position: relative;
+        }
+
+        .tag-combo-wrap.open,
+        .tag-combo-wrap:focus-within {
+            border-color: var(--accent-color);
+        }
+
+        .tag-combo-wrap.open {
+            border-bottom-left-radius: 0;
+            border-bottom-right-radius: 0;
+        }
+
+        .tag-combo-inner {
+            flex: 1;
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 4px;
+            padding: 4px 6px;
+            min-width: 0;
+        }
+
+        .tag-chip {
+            display: inline-flex;
+            align-items: center;
+            gap: 2px;
+            background: var(--accent-color);
+            color: #121212;
+            padding: 2px 6px 2px 8px;
+            border-radius: 4px;
+            font-size: 12px;
+            font-weight: bold;
+            line-height: 1.4;
+            max-width: 100%;
+        }
+
+        .tag-chip-text {
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+
+        .tag-chip-remove {
+            background: none;
+            border: none;
+            color: #121212;
+            cursor: pointer;
+            padding: 0 2px;
+            margin: 0;
+            font-size: 15px;
+            line-height: 1;
+            font-weight: bold;
+            opacity: 0.75;
+            text-transform: none;
+        }
+
+        .tag-chip-remove:hover {
+            opacity: 1;
+            background: transparent;
+        }
+
+        .tag-combo-input {
+            flex: 1 1 60px;
+            min-width: 60px;
+            border: none !important;
+            background: transparent !important;
+            padding: 4px 2px !important;
+            outline: none;
+            box-shadow: none !important;
+        }
+
+        .tag-combo-wrap .combo-toggle {
+            position: static;
+            flex-shrink: 0;
+            align-self: stretch;
+            border-radius: 0 3px 3px 0;
+        }
+
+        .tag-combo-host .combo-dropdown {
+            top: 100%;
+        }
+
+        .modal-content .tag-combo-host .combo-dropdown {
+            z-index: 1100;
+        }
+
+        .badge-row {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 4px;
+        }
+
+        .badge-row .badge { margin-bottom: 0; }
+
+        /* Tytuł + opcjonalna gwiazdka priorytetu („w trakcie” / „do obejrzenia” itd.) */
+        .title-row {
+            display: flex;
+            align-items: flex-start;
+            gap: 6px;
+        }
+
+        .title-main {
+            flex: 1;
+            min-width: 0;
+        }
+
+        .title-main strong {
+            display: block;
+            line-height: 1.3;
+        }
+
+        .priority-btn {
+            background: none;
+            border: none;
+            padding: 0;
+            margin: 1px 0 0 0;
+            font-size: 17px;
+            line-height: 1;
+            color: #555;
+            cursor: pointer;
+            flex-shrink: 0;
+        }
+
+        .priority-btn:hover {
+            color: #ffd54f;
+        }
+
+        .priority-btn.active {
+            color: #ffc107;
+        }
+
+        .title-sub {
+            font-size: 12px;
+            color: #888;
+            font-weight: normal;
+            margin-top: 3px;
+            line-height: 1.3;
+        }
+
+        label {
+            font-size: 11px;
+            margin-bottom: 5px;
+            color: #aaa;
+            text-transform: uppercase;
+        }
+
+        /* Tagi i Wyszukiwarka Tagów */
+        .genre-search {
+            margin-bottom: 10px;
+            padding: 9px 12px;
+            font-size: 14px;
+            width: 100%;
+            box-sizing: border-box;
+            border-radius: 4px;
+            border: 1px solid #444;
+            background-color: #121212;
+            color: #fff;
+        }
+
+        .genre-search:focus {
+            border-color: var(--accent-color);
+        }
+
+        .quick-search-block {
+            width: 100%;
+        }
+
+        .quick-search {
+            width: 100%;
+            box-sizing: border-box;
+            padding: 11px 14px;
+            font-size: 15px;
+            border-radius: 6px;
+            border: 1px solid #444;
+            background-color: #121212;
+            color: #fff;
+        }
+
+        .quick-search:focus {
+            border-color: var(--accent-color);
+            outline: none;
+        }
+
+        .tags-container {
+            display: flex;
+            flex-wrap: wrap;
+            align-content: flex-start;
+            gap: 8px;
+            background-color: var(--bg-color);
+            padding: 12px;
+            border-radius: 4px;
+            border: 1px solid var(--border-color);
+            min-height: 150px;
+            max-height: 240px;
+            overflow-y: auto;
+        }
+
+        .filter-tag {
+            background-color: #252525;
+            color: #b3b3b3;
+            padding: 6px 12px;
+            border-radius: 5px;
+            font-size: 14px;
+            cursor: pointer;
+            user-select: none;
+            border: 1px solid #444;
+            transition: 0.15s;
+        }
+
+        .filter-tag:hover {
+            border-color: var(--accent-color);
+            color: #fff;
+        }
+
+        .filter-tag.active {
+            background-color: var(--accent-color);
+            color: #121212;
+            border-color: var(--accent-color);
+            font-weight: bold;
+        }
+
+        /* Tabela */
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            text-align: left;
+            font-size: 14px;
+        }
+
+        th, td {
+            padding: 12px 10px;
+            border-bottom: 1px solid var(--border-color);
+            vertical-align: middle;
+        }
+
+        th {
+            background-color: #181818;
+            color: var(--accent-color);
+            font-weight: 600;
+            text-transform: uppercase;
+            font-size: 12px;
+        }
+
+        .rating-cell {
+            color: var(--rating-color);
+            font-weight: bold;
+            white-space: nowrap;
+        }
+
+        .details-col {
+            width: 56px;
+            text-align: center;
+        }
+
+        .details-toggle {
+            background: #333;
+            color: #e0e0e0;
+            border: 1px solid #555;
+            width: 38px;
+            height: 34px;
+            border-radius: 6px;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            padding: 0;
+            margin: 0;
+            transition: 0.2s;
+        }
+
+        .details-toggle:hover,
+        .details-toggle.open {
+            background: var(--accent-color);
+            border-color: var(--accent-color);
+            color: #121212;
+        }
+
+        /* --- Ikona notatki (kartka z liniami — nie mylić z ☰ menu po prawej) --- */
+        .details-icon {
+            width: 14px;
+            height: 17px;
+            border: 1.5px solid currentColor;
+            border-radius: 2px;
+            position: relative;
+            box-sizing: border-box;
+            transition: transform 0.2s;
+        }
+
+        .details-icon::before {
+            content: '';
+            position: absolute;
+            top: 4px;
+            left: 2px;
+            right: 2px;
+            height: 1.5px;
+            background: currentColor;
+            border-radius: 1px;
+            box-shadow: 0 4px 0 currentColor, 0 8px 0 currentColor;
+        }
+
+        .details-toggle.open .details-icon {
+            transform: scaleY(-1);
+        }
+
+        tr.main-row:hover {
+            background-color: var(--row-hover);
+        }
+
+        /* --- Rozwijany panel: opis (lewa) + recenzja (prawa) pod wierszem tabeli --- */
+        tr.details-row {
+            background-color: #181818;
+        }
+
+        tr.details-row td {
+            padding: 0;
+            border-bottom: 2px solid var(--accent-color);
+        }
+
+        .details-panel {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 0;
+            margin: 0;
+        }
+
+        .details-half {
+            padding: 16px 18px;
+            min-height: 120px;
+        }
+
+        .details-half:first-child {
+            border-right: 1px solid var(--border-color);
+        }
+
+        .details-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 10px;
+        }
+
+        .details-header h4 {
+            margin: 0;
+            font-size: 11px;
+            text-transform: uppercase;
+            color: var(--accent-color);
+            letter-spacing: 1px;
+        }
+
+        .panel-edit-btn {
+            background: transparent;
+            color: #aaa;
+            border: 1px solid #555;
+            padding: 4px 10px;
+            font-size: 11px;
+            margin: 0;
+            text-transform: uppercase;
+            border-radius: 4px;
+            cursor: pointer;
+        }
+
+        .panel-edit-btn:hover {
+            border-color: var(--accent-color);
+            color: var(--accent-color);
+        }
+
+        .details-text {
+            font-size: 13px;
+            color: #b3b3b3;
+            line-height: 1.55;
+            white-space: pre-wrap;
+            word-break: break-word;
+        }
+
+        .details-text.empty {
+            color: #666;
+            font-style: italic;
+        }
+
+        .details-edit textarea {
+            width: 100%;
+            min-height: 110px;
+            resize: vertical;
+            box-sizing: border-box;
+            font-size: 13px;
+            line-height: 1.5;
+        }
+
+        .panel-actions {
+            display: flex;
+            gap: 8px;
+            margin-top: 10px;
+        }
+
+        .panel-actions button {
+            margin: 0;
+            padding: 6px 14px;
+            font-size: 11px;
+        }
+
+        .panel-save-btn { background-color: #2e7d32; color: #fff; }
+        .panel-save-btn:hover { background-color: #43a047; }
+        .panel-cancel-btn { background-color: #555; color: #fff; }
+        .panel-cancel-btn:hover { background-color: #777; }
+
+        tr:hover {
+            background-color: var(--row-hover);
+        }
+
+        .badge {
+            padding: 4px 8px;
+            border-radius: 4px;
+            font-size: 11px;
+            font-weight: bold;
+            text-transform: uppercase;
+            display: inline-block;
+            white-space: nowrap;
+            margin-bottom: 4px;
+        }
+
+        select.status-select {
+            padding: 4px 6px;
+            border-radius: 4px;
+            font-size: 11px;
+            font-weight: bold;
+            text-transform: uppercase;
+            border: none;
+            cursor: pointer;
+            outline: none;
+            color: #fff;
+            margin-right: 10px;
+        }
+        
+        select.status-select option {
+            background-color: #252525;
+            color: #e0e0e0;
+        }
+
+        .status-obejrzane { background-color: #2e7d32; }
+        .status-wtrakcie { background-color: #f57c00; }
+        .status-doobejrzenia { background-color: #1976d2; }
+        
+        .type-animacja { border: 1px solid #bb86fc; color: #bb86fc; }
+        .type-liveaction { border: 1px solid #03dac6; color: #03dac6; }
+        .format-serial { background-color: #333; color: #ddd; }
+        .format-film { background-color: #444; color: #eee; }
+
+        /* Flex tylko wewnątrz komórki — display:flex na <td> psuje linie wierszy tabeli */
+        .action-cell {
+            vertical-align: middle;
+            white-space: nowrap;
+        }
+
+        .action-cell-inner {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .edit-btn {
+            background-color: #333;
+            color: #e0e0e0;
+            border: 1px solid #555;
+            padding: 4px 8px;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 14px;
+            font-weight: bold;
+            margin: 0;
+            transition: 0.2s;
+        }
+
+        .edit-btn:hover {
+            background-color: var(--accent-color);
+            color: #121212;
+            border-color: var(--accent-color);
+        }
+
+        /* MODAL EDYCJI */
+        /* --- Modal (okno) pełnej edycji pozycji --- */
+        .modal-overlay {
+            display: none;
+            position: fixed;
+            top: 0; left: 0; right: 0; bottom: 0;
+            background-color: rgba(0, 0, 0, 0.85);
+            z-index: 1000;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .modal-content {
+            background-color: var(--container-bg);
+            padding: 25px;
+            border-radius: 8px;
+            border: 1px solid var(--accent-color);
+            width: 100%;
+            max-width: 600px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.8);
+        }
+
+        /* Modal dodawania — prawie na cały ekran */
+        .modal-content.modal-large {
+            max-width: min(960px, 94vw);
+            max-height: 92vh;
+            overflow-y: auto;
+            margin: 16px;
+        }
+
+        .modal-content h2 {
+            margin-top: 0;
+            color: var(--accent-color);
+            text-align: center;
+        }
+
+        .modal-actions {
+            display: flex;
+            justify-content: space-between;
+            margin-top: 20px;
+            gap: 10px;
+        }
+
+        .modal-actions button {
+            margin-top: 0;
+            flex: 1;
+        }
+
+        .btn-cancel { background-color: #555; color: #fff; }
+        .btn-cancel:hover { background-color: #777; }
+        .btn-delete { background-color: var(--danger-color); color: #121212; }
+        .btn-delete:hover { background-color: #ff5252; }
+
+        .backup-section {
+            margin-top: 30px;
+            text-align: right;
+            border-top: 1px solid var(--border-color);
+            padding-top: 15px;
+        }
+        
+        .backup-btn {
+            background-color: #333;
+            color: #aaa;
+            font-size: 12px;
+            padding: 8px 15px;
+            margin-top: 0;
+        }
+        .backup-btn:hover { background-color: #444; color: #fff; }
+
+        .data-dir-bar {
+            display: none;
+            margin-top: 14px;
+            padding: 10px 14px;
+            background: #181818;
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            font-size: 12px;
+            color: #aaa;
+            line-height: 1.5;
+        }
+
+        .data-dir-bar strong { color: #ddd; }
+
+        .data-dir-actions {
+            margin-top: 8px;
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+        }
+
+        .data-dir-actions button {
+            background: #333;
+            color: #ddd;
+            border: 1px solid #555;
+            padding: 6px 12px;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 12px;
+            text-transform: none;
+        }
+
+        .data-dir-actions button:hover {
+            background: #444;
+            color: #fff;
+        }
+
+        .app-credit {
+            margin-top: 18px;
+            padding-top: 12px;
+            border-top: 1px solid var(--border-color);
+            text-align: center;
+            font-size: 11px;
+            color: #666;
+            letter-spacing: 0.02em;
+        }
+
+        .backup-modal-desc {
+            color: #aaa;
+            font-size: 13px;
+            line-height: 1.5;
+            margin: 0 0 18px;
+        }
+
+        .backup-category-pick {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            background: #181818;
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            padding: 14px 16px;
+            margin-bottom: 8px;
+        }
+
+        .backup-category-pick label {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            font-size: 14px;
+            color: #ddd;
+            cursor: pointer;
+            text-transform: none;
+            margin: 0;
+        }
+
+        .backup-cat-all {
+            border-bottom: 1px solid var(--border-color);
+            padding-bottom: 10px;
+            margin-bottom: 4px;
+            font-weight: bold;
+            color: var(--accent-color) !important;
+        }
+
+        .backup-category-pick input[type="checkbox"] {
+            width: 16px;
+            height: 16px;
+            accent-color: var(--accent-color);
+        }
+
+        /* --- Komunikat „Zapisano” + ostrzeżenie file:// --- */
+        .storage-warning {
+            display: none;
+            background-color: #5d2a2a;
+            border: 1px solid var(--danger-color);
+            color: #ffccbc;
+            padding: 12px 15px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+            font-size: 13px;
+            line-height: 1.5;
+        }
+
+        .storage-warning code {
+            background: #333;
+            padding: 2px 6px;
+            border-radius: 3px;
+            font-size: 12px;
+        }
+
+        .container-warning {
+            display: none;
+            background-color: #3d3520;
+            border: 1px solid #c9a227;
+            color: #ffe9a8;
+            padding: 12px 15px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+            font-size: 13px;
+            line-height: 1.55;
+        }
+
+        .container-warning button {
+            margin-top: 10px;
+            background: #555;
+            color: #fff;
+            border: none;
+            padding: 6px 12px;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 12px;
+            text-transform: none;
+        }
+
+        .container-warning button:hover { background: #666; }
+
+        .rating-input {
+            width: 72px;
+            background-color: var(--bg-color);
+            color: var(--rating-color);
+            border: 1px solid #555;
+            padding: 4px 6px;
+            border-radius: 4px;
+            font-weight: bold;
+            text-align: center;
+        }
+
+        .rating-input:focus {
+            border-color: var(--rating-color);
+            outline: none;
+        }
+
+        .save-toast {
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            background: #2e7d32;
+            color: #fff;
+            padding: 10px 16px;
+            border-radius: 6px;
+            font-size: 13px;
+            opacity: 0;
+            transition: opacity 0.3s;
+            pointer-events: none;
+            z-index: 2000;
+        }
+
+        .save-toast.visible { opacity: 1; }
+
+        /* --- Główne kategorie (kinematografia / książki / gry) --- */
+        .category-nav {
+            display: flex;
+            gap: 10px;
+            justify-content: center;
+            margin-bottom: 22px;
+            flex-wrap: wrap;
+        }
+
+        .category-btn {
+            background: #252525;
+            color: #aaa;
+            border: 1px solid #444;
+            padding: 12px 22px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 14px;
+            font-weight: bold;
+            margin: 0;
+            text-transform: none;
+            transition: 0.2s;
+        }
+
+        .category-btn:hover {
+            border-color: var(--accent-color);
+            color: #fff;
+        }
+
+        .category-btn.active {
+            background: var(--accent-color);
+            color: #121212;
+            border-color: var(--accent-color);
+        }
+
+        @media (max-width: 900px) {
+            .details-panel { grid-template-columns: 1fr; }
+            .details-half:first-child { border-right: none; border-bottom: 1px solid var(--border-color); }
+            .filters-header { flex-direction: column; gap: 10px; align-items: flex-start; }
+            .filter-controls { width: 100%; justify-content: space-between; flex-wrap: wrap; }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Główny kontener aplikacji -->
+    <div class="dashboard">
+        <!-- Wybór głównej kategorii — każda ma osobną bazę i osobne gatunki -->
+        <nav class="category-nav" id="categoryNav">
+            <button type="button" class="category-btn active" data-category="kinematografia">🎬 Kinematografia</button>
+            <button type="button" class="category-btn" data-category="ksiazki">📚 Książki</button>
+            <button type="button" class="category-btn" data-category="gry">🎮 Gry</button>
+        </nav>
+
+        <h1 id="mainTitle">Baza Danych Kinematografii</h1>
+
+        <div class="add-open-wrap">
+            <button type="button" class="add-open-btn" id="openAddModalBtn">+ Dodaj nową pozycję</button>
+        </div>
+
+        <!-- Ostrzeżenie gdy otwierasz plik przez file:// zamiast serwera -->
+        <div class="storage-warning" id="storageWarning">
+            <strong>Uwaga:</strong> Przeglądarka nie zapisuje danych przy otwieraniu pliku bezpośrednio z dysku (<code>file://</code>).
+            Uruchom z terminala:<br>
+            <code>cd ~/Dokumenty/syf &amp;&amp; python -m http.server 8765</code><br>
+            potem otwórz: <code>http://localhost:8765/kinematografia-lista.html</code>
+        </div>
+
+        <div class="container-warning" id="containerWarning">
+            <strong>Zen Browser — inna przestrzeń = inna baza.</strong>
+            Każda przestrzeń (workspace) z osobnym <em>kontenerem</em> ma własną pamięć strony.
+            Tu widzisz tylko 3 przykładowe pozycje, bo w <strong>tej</strong> przestrzeni baza jeszcze nie była zapisana
+            (albo jest pusta). Pełna lista jest w przestrzeni, w której pierwszy raz uruchomiłeś program
+            — przełącz przestrzeń w Zen albo użyj „Pobierz kopię” / „Wczytaj kopię” w tej karcie.
+            <br><button type="button" id="dismissContainerWarning">Rozumiem, ukryj</button>
+        </div>
+
+        <!-- FILTRY: reżyser/autor/studio, typ, format, klimat, status, era + tagi gatunków (LUB / I) -->
+        <div class="filters">
+            <div class="quick-search-block">
+                <input type="search" id="quickSearch" class="quick-search" placeholder="🔍 Szukaj: tytuł lub autor…" autocomplete="off">
+            </div>
+
+            <div class="filters-header">
+                <div class="filters-title">Filtrowanie i Sortowanie bazy</div>
+                <div class="filter-controls">
+                    <div class="logic-toggle">
+                        <span class="logic-label">Zaznaczone Gatunki:</span>
+                        <button class="logic-btn active" id="btnLogicOr" title="Pokaż wpisy mające PRZYNAJMNIEJ JEDEN zaznaczony gatunek">Miękkie (LUB)</button>
+                        <button class="logic-btn" id="btnLogicAnd" title="Pokaż wpisy mające WSZYSTKIE zaznaczone gatunki naraz">Twarde (I)</button>
+                    </div>
+                    <button type="button" class="reset-btn" id="resetFiltersBtn">Zresetuj filtry</button>
+                </div>
+            </div>
+
+            <div class="filters-grid">
+                <div class="filter-group">
+                    <label>Sortuj według</label>
+                    <select id="sortFilter">
+                        <option value="priority">★ Priorytetowe</option>
+                        <option value="newest">Najnowsze dodane</option>
+                        <option value="oldest">Najstarsze dodane</option>
+                        <option value="ratingDesc">Ocena: od najwyższej</option>
+                        <option value="ratingAsc">Ocena: od najniższej</option>
+                        <option value="alphaAZ">Alfabetycznie (A-Z)</option>
+                        <option value="alphaZA">Alfabetycznie (Z-A)</option>
+                    </select>
+                </div>
+                <div class="filter-group">
+                    <label id="filterCreatorLabel">Reżyser</label>
+                    <input class="filter-combo" type="text" data-combo="creatorFilterList" id="creatorFilter" placeholder="Wszystkie">
+                </div>
+                <div class="filter-group">
+                    <label id="filterMediumLabel">Typ</label>
+                    <input class="filter-combo" type="text" data-combo="mediumFilterList" id="mediumFilter" placeholder="Wszystkie">
+                </div>
+                <div class="filter-group">
+                    <label id="filterFormatLabel">Format</label>
+                    <input class="filter-combo" type="text" data-combo="formatFilterList" id="formatFilter" placeholder="Wszystkie">
+                </div>
+                <div class="filter-group">
+                    <label>Klimat</label>
+                    <input class="filter-combo" type="text" data-combo="weightFilterList" id="weightFilter" placeholder="Wszystkie">
+                </div>
+                <div class="filter-group">
+                    <label>Status</label>
+                    <input class="filter-combo" type="text" data-combo="statusFilterList" id="statusFilter" placeholder="Wszystkie">
+                </div>
+                <div class="filter-group">
+                    <label>Era</label>
+                    <input class="filter-combo" type="text" data-combo="eraFilterList" id="eraFilter" placeholder="Wszystkie">
+                </div>
+            </div>
+
+            <div class="filter-group filter-genres-block">
+                <label>Gatunki (zaznacz wiele)</label>
+                <input type="text" id="genreSearch" class="genre-search" placeholder="🔍 Szukaj gatunku...">
+                <div class="tags-container" id="genreTagsContainer"></div>
+            </div>
+        </div>
+
+        <!-- TABELA: lista filmów — wiersze generuje JavaScript (renderTable) -->
+        <table>
+            <thead>
+                <tr>
+                    <th>Tytuł</th>
+                    <th>Ocena</th>
+                    <th class="details-col">Notatki</th>
+                    <th>Info</th>
+                    <th>Gatunek</th>
+                    <th>Klimat</th>
+                    <th>Status / Więcej</th>
+                </tr>
+            </thead>
+            <tbody id="dbTableBody">
+                </tbody>
+        </table>
+
+        <!-- BACKUP: eksport/import JSON (1–3 sekcje: kino, książki, gry) -->
+        <div class="backup-section">
+            <button class="backup-btn" id="exportBtn">Pobierz Kopię Bazy (Backup JSON)</button>
+            <button class="backup-btn" id="importBtn">Wczytaj Kopię (Import JSON)</button>
+            <button class="backup-btn" id="mergeImportBtn">Dopisz z pliku (Merge)</button>
+            <button class="backup-btn" id="updateImportBtn">Aktualizuj gatunki z pliku</button>
+            <input type="file" id="backupImportFile" accept=".json,application/json" hidden>
+            <div class="data-dir-bar" id="dataDirBar">
+                <strong>Break Base — folder danych:</strong>
+                <span id="dataDirPath">…</span>
+                <div class="data-dir-actions">
+                    <button type="button" id="chooseDataDirBtn">Zmień folder danych…</button>
+                    <button type="button" id="openDataDirBtn">Otwórz folder</button>
+                </div>
+            </div>
+        </div>
+
+        <p class="app-credit">Created by Trzeciak Radosław</p>
+    </div>
+
+    <!-- MODAL: wybór sekcji (kino / książki / gry) przy backupie -->
+    <div class="modal-overlay" id="backupModal">
+        <div class="modal-content">
+            <h2 id="backupModalTitle">Backup</h2>
+            <p id="backupModalDesc" class="backup-modal-desc"></p>
+            <div class="backup-category-pick">
+                <label class="backup-cat-all">
+                    <input type="checkbox" id="backupCatAll">
+                    Wszystkie sekcje
+                </label>
+                <label><input type="checkbox" class="backup-cat-cb" value="kinematografia"> 🎬 Kinematografia</label>
+                <label><input type="checkbox" class="backup-cat-cb" value="ksiazki"> 📚 Książki</label>
+                <label><input type="checkbox" class="backup-cat-cb" value="gry"> 🎮 Gry</label>
+            </div>
+            <div class="modal-actions">
+                <button type="button" id="backupModalRun">Wykonaj</button>
+                <button type="button" class="btn-cancel" id="backupModalCancel">Anuluj</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Zielony komunikat „Zapisano” w rogu ekranu -->
+    <div class="save-toast" id="saveToast">Zapisano</div>
+
+    <!-- MODAL: dodawanie nowej pozycji (duży, prawie na cały ekran) -->
+    <div class="modal-overlay" id="addModal">
+        <div class="modal-content modal-large">
+            <h2>Dodaj nową pozycję</h2>
+            <form id="addEntryForm">
+                <div class="form-grid">
+                    <div class="form-group full-width">
+                        <label>Tytuł</label>
+                        <input type="text" id="newTitle" required placeholder="Tytuł filmu lub serialu">
+                    </div>
+                    <div class="form-group full-width">
+                        <label id="newCreatorLabel">Reżyser</label>
+                        <input type="text" data-combo="creatorList" id="newCreator" placeholder="np. Quentin Tarantino">
+                    </div>
+                    <div class="form-group full-width">
+                        <label>Opis</label>
+                        <textarea id="newDesc" required rows="3" placeholder="Opis fabuły (o czym to jest)"></textarea>
+                    </div>
+                    <div class="form-group full-width">
+                        <label>Moja recenzja</label>
+                        <textarea id="newReview" rows="4" placeholder="Co odczuwałem, wrażenia (opcjonalnie)"></textarea>
+                    </div>
+                </div>
+                <div class="form-grid-meta">
+                    <div class="form-group">
+                        <label>Ocena</label>
+                        <input type="text" id="newRating" required inputmode="decimal" placeholder="np. 7,25">
+                    </div>
+                    <div class="form-group">
+                        <label id="newMediumLabel">Typ</label>
+                        <input type="text" data-combo="mediumList" id="newMedium" required placeholder="Wybierz lub wpisz">
+                    </div>
+                    <div class="form-group">
+                        <label id="newFormatLabel">Format</label>
+                        <input type="text" data-combo="formatList" id="newFormat" required placeholder="Wybierz lub wpisz">
+                    </div>
+                    <div class="form-group">
+                        <label>Gatunek</label>
+                        <div class="tag-combo-host" id="newGenreHost" data-tag-combo="genreList"></div>
+                    </div>
+                    <div class="form-group">
+                        <label>Klimat</label>
+                        <input type="text" data-combo="weightList" id="newWeight" required placeholder="np. Ciężkie">
+                    </div>
+                    <div class="form-group">
+                        <label>Era</label>
+                        <input type="text" data-combo="eraList" id="newEra" required placeholder="np. Nowsze">
+                    </div>
+                    <div class="form-group">
+                        <label>Status</label>
+                        <input type="text" data-combo="statusList" id="newStatus" required placeholder="Wybierz lub wpisz">
+                    </div>
+                </div>
+                <p class="field-hint" id="multiValueHint">Wiele wartości oddziel przez „ / ”</p>
+                <div class="modal-actions">
+                    <button type="submit">Dodaj do bazy</button>
+                    <button type="button" class="btn-cancel" id="addModalCancelBtn">Anuluj</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- MODAL: pełna edycja pozycji (☰ po prawej w tabeli) -->
+    <div class="modal-overlay" id="editModal">
+        <div class="modal-content">
+            <h2>Edytuj pozycję</h2>
+            <form id="editEntryForm">
+                <div class="form-grid">
+                    <div class="form-group full-width">
+                        <label>Tytuł</label>
+                        <input type="text" id="editTitle" required>
+                    </div>
+                    <div class="form-group full-width">
+                        <label id="editCreatorLabel">Reżyser</label>
+                        <input type="text" data-combo="creatorList" id="editCreator" placeholder="">
+                    </div>
+                    <div class="form-group full-width">
+                        <label>Opis fabuły</label>
+                        <textarea id="editDesc" required rows="2"></textarea>
+                    </div>
+                    <div class="form-group full-width">
+                        <label>Moja recenzja</label>
+                        <textarea id="editReview" rows="4" placeholder="Co odczuwałem, wrażenia..."></textarea>
+                    </div>
+                </div>
+                <div class="form-grid-meta">
+                    <div class="form-group">
+                        <label>Ocena (0-10)</label>
+                        <input type="text" id="editRating" required inputmode="decimal" placeholder="np. 7,25">
+                    </div>
+                    <div class="form-group">
+                        <label id="editMediumLabel">Typ</label>
+                        <input type="text" data-combo="mediumList" id="editMedium" required>
+                    </div>
+                    <div class="form-group">
+                        <label id="editFormatLabel">Format</label>
+                        <input type="text" data-combo="formatList" id="editFormat" required>
+                    </div>
+                    <div class="form-group">
+                        <label>Gatunek</label>
+                        <div class="tag-combo-host" id="editGenreHost" data-tag-combo="genreList"></div>
+                    </div>
+                    <div class="form-group">
+                        <label>Klimat</label>
+                        <input type="text" data-combo="weightList" id="editWeight" required>
+                    </div>
+                    <div class="form-group">
+                        <label>Era</label>
+                        <input type="text" data-combo="eraList" id="editEra" required>
+                    </div>
+                    <div class="form-group">
+                        <label>Status</label>
+                        <input type="text" data-combo="statusList" id="editStatus" required>
+                    </div>
+                </div>
+                <div class="modal-actions">
+                    <button type="submit">Zapisz zmiany</button>
+                    <button type="button" class="btn-delete" id="modalDeleteBtn">Usuń wpis</button>
+                    <button type="button" class="btn-cancel" id="modalCancelBtn">Anuluj</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- ============================================================
+         JAVASCRIPT — cała logika aplikacji
+         ============================================================
+         GŁÓWNE POJĘCIA:
+           kinoData         = tablica wpisów aktywnej kategorii
+           currentCategory   = kinematografia | ksiazki | gry
+           localStorage      = osobny klucz na każdą kategorię
+           updateUI()        = odśwież filtry + tabelę
+           switchCategory()  = zmiana kategorii u góry strony
+
+         POLA WPISU (każda pozycja w bazie):
+           title, creator, rating, description, review
+           medium, format, genre, weight, era, status
+           creator = reżyser (kino) | autor (książki) | studio (gry)
+
+         UI — CO ZA CO ODPOWIADA:
+           openAddModal()       = duży modal dodawania (przycisk pod tytułem)
+           initComboboxes()     = pola z listą po kliknięciu (typ, format, era…)
+           initTagCombos()      = gatunki jako fioletowe tagi w formularzu
+           renderGenreFilterTags() = tagi gatunków w filtrach (zaznaczone na górze)
+           populateFiltersAndDatalists() = odświeża listy podpowiedzi z bazy
+           filterData()         = filtruje i sortuje, potem renderTable()
+           migrateCurrentData() = uzupełnia brakujące pola u starych wpisów
+
+         LOCALSTORAGE (klucze — nie zmieniaj bez powodu!):
+           mojaBazaKino_v2      = kinematografia
+           mojaBazaKsiazki_v1   = książki
+           mojaBazaGry_v1       = gry
+           bazaAktywnaKategoria = ostatnio wybrana zakładka
+
+         PRZEPŁYW:
+           start → initComboboxes + initTagCombos → loadCategoryData → updateUI
+           dodawanie → openAddModal → submit → kinoData.unshift → saveData → updateUI
+           edycja ☰ → editModal → submit → saveData → updateUI
+           backup → modal wyboru sekcji → export / import JSON
+
+         WAŻNE: uruchamiaj przez http://127.0.0.1:8765/ — nie file://
+         ============================================================ -->
+    <script>
+        // Break Base — Created by Trzeciak Radosław
+        // Czekaj aż HTML się załaduje, dopiero potem uruchom program
+        document.addEventListener("DOMContentLoaded", function() {
+            // W Electronie dane są w plikach JSON (breakBaseStorage); w przeglądarce — localStorage
+            const appStorage = window.breakBaseStorage || window.localStorage;
+            const isElectronApp = !!(window.breakBaseAPI && window.breakBaseAPI.isElectron);
+
+            // --- KONFIGURACJA 3 GŁÓWNYCH KATEGORII ---
+            // Każda ma: osobny storageKey, etykiety pól (creatorLabel itd.),
+            // podpowiedzi comboboxów i demo defaultData przy pierwszym uruchomieniu.
+            const DEFAULT_ERAS = ['Klasyk', 'Middle Age', 'Nowsze'];
+            const PRIORITY_STATUSES = ['W trakcie', 'Do obejrzenia', 'Do przeczytania', 'Do zagrania'];
+            const CATEGORIES = {
+                kinematografia: {
+                    storageKey: 'mojaBazaKino_v2',
+                    title: 'Baza Danych Kinematografii',
+                    backupName: 'baza_kinematografia_backup.json',
+                    titlePlaceholder: 'Tytuł filmu lub serialu',
+                    descPlaceholder: 'Opis fabuły (o czym to jest)',
+                    weightPlaceholder: 'Klimat (np. Ciężkie)',
+                    mediumLabel: 'Typ',
+                    formatLabel: 'Format',
+                    creatorLabel: 'Reżyser',
+                    creatorPlaceholder: 'np. Quentin Tarantino',
+                    mediumSuggestions: ['Animacja', 'Live Action', 'Mieszana'],
+                    formatSuggestions: ['Film', 'Serial', 'Mini serial', 'Dokument'],
+                    statusSuggestions: ['Obejrzane', 'W trakcie', 'Do obejrzenia'],
+                    mediumPlaceholder: 'np. Animacja / Live Action',
+                    formatPlaceholder: 'np. Film / Mini serial',
+                    defaultData: [
+                        { id: "demo-django", title: "Django", creator: "Quentin Tarantino", rating: "9.0", timestamp: Date.now() - 3000, description: "Bounty hunter wyzwala niewolnika, by wspólnie zapolować na brutalnych handlarzy ludźmi na amerykańskim Południu.", medium: "Live Action", format: "Film", genre: "Western / Akcja", weight: "Średnie / Ciężkie", era: "Nowsze", status: "Obejrzane", review: "" },
+                        { id: "demo-expanse", title: "The Expanse", creator: "Mark Fergus & Joe Otterman", rating: "8.85", timestamp: Date.now() - 2000, description: "Mroczny i realistyczny konflikt polityczny między Ziemią, Marsem i Pasem Asteroid po odkryciu obcej protomolekuły.", medium: "Live Action", format: "Serial", genre: "Sci-Fi", weight: "Ciężkie", era: "Nowsze", status: "Obejrzane", review: "" },
+                        { id: "demo-berserk", title: "Berserk", creator: "Kentaro Miura", rating: "9.5", timestamp: Date.now() - 1000, description: "Samotny najemnik z gigantycznym mieczem przemierza brutalny świat dark fantasy, walcząc z demonami i mrocznym przeznaczeniem.", medium: "Animacja", format: "Serial", genre: "Dark Fantasy", weight: "Ciężkie", era: "Klasyk", status: "Obejrzane", review: "" }
+                    ]
+                },
+                ksiazki: {
+                    storageKey: 'mojaBazaKsiazki_v1',
+                    title: 'Baza Danych Książek',
+                    backupName: 'baza_ksiazki_backup.json',
+                    titlePlaceholder: 'Tytuł książki',
+                    descPlaceholder: 'O czym jest książka (fabuła, temat)',
+                    weightPlaceholder: 'Klimat (np. Ciężkie, Lekkie)',
+                    mediumLabel: 'Rodzaj',
+                    formatLabel: 'Forma',
+                    creatorLabel: 'Autor',
+                    creatorPlaceholder: 'np. Frank Herbert',
+                    mediumSuggestions: ['Fikcja', 'Non-fiction', 'Mieszana'],
+                    formatSuggestions: ['Powieść', 'Zbiór opowiadań', 'Grafika', 'Essej'],
+                    statusSuggestions: ['Przeczytane', 'W trakcie', 'Do przeczytania'],
+                    mediumPlaceholder: 'np. Fikcja / Non-fiction',
+                    formatPlaceholder: 'np. Powieść / Grafika',
+                    defaultData: [
+                        { id: "demo-dune-book", title: "Diuna", creator: "Frank Herbert", rating: "9.5", timestamp: Date.now() - 2000, description: "Saga o rodzie Atrydów, pustynnej planecie Arrakis i walce o najcenniejszą substancję we wszechświecie.", medium: "Fikcja", format: "Powieść", genre: "Sci-Fi / Epicki", weight: "Ciężkie", era: "Klasyk", status: "Przeczytane", review: "" },
+                        { id: "demo-witcher", title: "Wiedźmin: Ostatnie życzenie", creator: "Andrzej Sapkowski", rating: "8.5", timestamp: Date.now() - 1000, description: "Zbiór opowiadań o Geralcie z Rivii — wiedźminie przemierzającym mroczny świat pełen potworów i moralnych dylematów.", medium: "Fikcja", format: "Zbiór opowiadań", genre: "Fantasy / Przygodowy", weight: "Średnie", era: "Middle Age", status: "Przeczytane", review: "" }
+                    ]
+                },
+                gry: {
+                    storageKey: 'mojaBazaGry_v1',
+                    title: 'Baza Danych Gier',
+                    backupName: 'baza_gry_backup.json',
+                    titlePlaceholder: 'Tytuł gry',
+                    descPlaceholder: 'O czym jest gra (świat, mechaniki, fabuła)',
+                    weightPlaceholder: 'Klimat (np. Relaks, Wyzwanie)',
+                    mediumLabel: 'Tryb',
+                    formatLabel: 'Skala',
+                    creatorLabel: 'Studio',
+                    creatorPlaceholder: 'np. CD Projekt Red',
+                    mediumSuggestions: ['Singleplayer', 'Multiplayer', 'Kooperacja'],
+                    formatSuggestions: ['AAA', 'Indie', 'AA', 'Retro'],
+                    statusSuggestions: ['Ukończone', 'W trakcie', 'Do zagrania'],
+                    mediumPlaceholder: 'np. Singleplayer / Multiplayer',
+                    formatPlaceholder: 'np. Indie / AA',
+                    defaultData: [
+                        { id: "demo-witcher3", title: "Wiedźmin 3: Dziki Gon", creator: "CD Projekt Red", rating: "9.8", timestamp: Date.now() - 2000, description: "Geralt szuka Ciri w otwartym świecie pełnym questów, potworów i trudnych wyborów moralnych.", medium: "Singleplayer", format: "AAA", genre: "RPG / Fantasy / Open World", weight: "Ciężkie", era: "Middle Age", status: "Ukończone", review: "" },
+                        { id: "demo-hollow", title: "Hollow Knight", creator: "Team Cherry", rating: "9.0", timestamp: Date.now() - 1000, description: "Metroidvania w podziemnym królestwie owadów — eksploracja, wymagająca walka i tajemnicza atmosfera.", medium: "Singleplayer", format: "Indie", genre: "Metroidvania / Platformówka", weight: "Średnie", era: "Nowsze", status: "Ukończone", review: "" }
+                    ]
+                }
+            };
+
+            // Generuje unikalne ID dla nowego wpisu
+            function generateId() {
+                return Date.now().toString(36) + Math.random().toString(36).substring(2, 9);
+            }
+
+            function getCategoryConfig() {
+                return CATEGORIES[currentCategory];
+            }
+
+            function getStorageKey() {
+                return getCategoryConfig().storageKey;
+            }
+
+            // --- ZMIENNE STANU (tylko aktywna kategoria trzymana w kinoData) ---
+            let currentCategory = appStorage.getItem('bazaAktywnaKategoria') || 'kinematografia';
+            if (!CATEGORIES[currentCategory]) currentCategory = 'kinematografia';
+            let kinoData = [];              // wpisy bieżącej zakładki
+            let selectedGenres = new Set(); // zaznaczone tagi w filtrze gatunków
+            let expandedIds = new Set();    // które wiersze mają rozwinięte notatki
+            let currentEditingId = null;    // id pozycji w modalu edycji
+            let genreLogic = 'OR';          // LUB lub I przy filtrze gatunków
+            let storageAvailable = true;
+
+            // Zabezpiecza przed wstrzyknięciem HTML przy wyświetlaniu tekstu użytkownika
+            function escapeHtml(str) {
+                if (!str) return '';
+                return String(str)
+                    .replace(/&/g, '&amp;')
+                    .replace(/</g, '&lt;')
+                    .replace(/>/g, '&gt;')
+                    .replace(/"/g, '&quot;');
+            }
+
+            // To samo co escapeHtml, ale dla zawartości <textarea>
+            function escapeTextarea(str) {
+                return String(str || '').replace(/&/g, '&amp;').replace(/</g, '&lt;');
+            }
+
+            // --- COMBOBOX (input + lista ▾) ---
+            // comboRegistry[listId] = posortowana tablica podpowiedzi z bazy.
+            // Używane w filtrach, formularzu dodawania i edycji (typ, format, era…).
+            const comboRegistry = {};
+
+            function closeAllCombos(exceptWrap) {
+                document.querySelectorAll('.combo-wrap.open').forEach(w => {
+                    if (exceptWrap && w === exceptWrap) return;
+                    w.classList.remove('open');
+                    const ul = w.querySelector('.combo-dropdown');
+                    if (ul) ul.hidden = true;
+                });
+            }
+
+            function renderComboOptions(input, ul, listId) {
+                const query = (input.value || '').trim().toLowerCase();
+                const options = comboRegistry[listId] || [];
+                const filtered = query
+                    ? options.filter(o => o.toLowerCase().includes(query))
+                    : options.slice();
+
+                ul.innerHTML = '';
+                if (!filtered.length) {
+                    const empty = document.createElement('li');
+                    empty.className = 'combo-empty';
+                    empty.textContent = query ? 'Brak dopasowań — wpisz własną wartość' : 'Brak podpowiedzi — wpisz własną wartość';
+                    ul.appendChild(empty);
+                } else {
+                    filtered.forEach(opt => {
+                        const li = document.createElement('li');
+                        li.dataset.value = opt;
+                        li.textContent = opt;
+                        ul.appendChild(li);
+                    });
+                }
+
+                const raw = input.value.trim();
+                if (raw && !options.some(o => o.toLowerCase() === raw.toLowerCase())) {
+                    const li = document.createElement('li');
+                    li.className = 'combo-create';
+                    li.dataset.value = raw;
+                    li.textContent = `Użyj: „${raw}”`;
+                    ul.appendChild(li);
+                }
+            }
+
+            function openCombo(wrap, input) {
+                const ul = wrap.querySelector('.combo-dropdown');
+                const listId = input.dataset.combo;
+                if (!ul || !listId) return;
+                closeAllTagCombos();
+                closeAllCombos(wrap);
+                wrap.classList.add('open');
+                ul.hidden = false;
+                renderComboOptions(input, ul, listId);
+            }
+
+            function closeCombo(wrap) {
+                wrap.classList.remove('open');
+                const ul = wrap.querySelector('.combo-dropdown');
+                if (ul) ul.hidden = true;
+            }
+
+            function initComboboxes() {
+                document.querySelectorAll('input[data-combo]:not([data-combo-ready])').forEach(input => {
+                    input.dataset.comboReady = '1';
+                    const wrap = document.createElement('div');
+                    wrap.className = 'combo-wrap';
+                    input.parentNode.insertBefore(wrap, input);
+                    wrap.appendChild(input);
+
+                    const btn = document.createElement('button');
+                    btn.type = 'button';
+                    btn.className = 'combo-toggle';
+                    btn.setAttribute('aria-label', 'Pokaż listę');
+                    btn.textContent = '▾';
+                    wrap.appendChild(btn);
+
+                    const ul = document.createElement('ul');
+                    ul.className = 'combo-dropdown';
+                    ul.hidden = true;
+                    wrap.appendChild(ul);
+
+                    const listId = input.dataset.combo;
+                    let activeIdx = -1;
+
+                    function pickOption(li) {
+                        if (!li || li.classList.contains('combo-empty') || li.dataset.value === undefined) return;
+                        input.value = li.dataset.value;
+                        input.dispatchEvent(new Event('input', { bubbles: true }));
+                        input.dispatchEvent(new Event('change', { bubbles: true }));
+                        closeCombo(wrap);
+                    }
+
+                    input.addEventListener('focus', () => openCombo(wrap, input));
+                    input.addEventListener('click', () => openCombo(wrap, input));
+                    input.addEventListener('input', () => {
+                        activeIdx = -1;
+                        openCombo(wrap, input);
+                    });
+
+                    btn.addEventListener('mousedown', e => e.preventDefault());
+                    btn.addEventListener('click', e => {
+                        e.stopPropagation();
+                        if (wrap.classList.contains('open')) {
+                            closeCombo(wrap);
+                        } else {
+                            input.focus();
+                            openCombo(wrap, input);
+                        }
+                    });
+
+                    ul.addEventListener('mousedown', e => {
+                        const li = e.target.closest('li');
+                        if (li) {
+                            e.preventDefault();
+                            pickOption(li);
+                        }
+                    });
+
+                    input.addEventListener('keydown', e => {
+                        const items = [...ul.querySelectorAll('li:not(.combo-empty)')];
+                        if (!items.length || ul.hidden) return;
+
+                        if (e.key === 'ArrowDown') {
+                            e.preventDefault();
+                            activeIdx = Math.min(activeIdx + 1, items.length - 1);
+                        } else if (e.key === 'ArrowUp') {
+                            e.preventDefault();
+                            activeIdx = Math.max(activeIdx - 1, 0);
+                        } else if (e.key === 'Enter' && activeIdx >= 0) {
+                            e.preventDefault();
+                            pickOption(items[activeIdx]);
+                            return;
+                        } else if (e.key === 'Escape') {
+                            closeCombo(wrap);
+                            return;
+                        } else {
+                            return;
+                        }
+
+                        items.forEach((li, i) => li.classList.toggle('combo-active', i === activeIdx));
+                        if (activeIdx >= 0) items[activeIdx].scrollIntoView({ block: 'nearest' });
+                    });
+
+                    input.addEventListener('blur', () => {
+                        setTimeout(() => {
+                            if (!wrap.contains(document.activeElement)) closeCombo(wrap);
+                        }, 150);
+                    });
+                });
+
+                if (!initComboboxes._globalClose) {
+                    initComboboxes._globalClose = true;
+                    document.addEventListener('click', e => {
+                        if (!e.target.closest('.combo-wrap')) closeAllCombos();
+                    });
+                }
+            }
+
+            function setComboOptions(listId, values) {
+                comboRegistry[listId] = Array.from(values).sort((a, b) => a.localeCompare(b, 'pl'));
+                document.querySelectorAll(`input[data-combo="${listId}"]`).forEach(input => {
+                    const wrap = input.closest('.combo-wrap');
+                    const ul = wrap?.querySelector('.combo-dropdown');
+                    if (ul && !ul.hidden) renderComboOptions(input, ul, listId);
+                });
+                document.querySelectorAll(`[data-tag-combo="${listId}"]`).forEach(host => {
+                    const ul = host.querySelector('.combo-dropdown');
+                    const input = host.querySelector('.tag-combo-input');
+                    if (ul && !ul.hidden && input) renderTagComboOptions(host, input, ul, listId);
+                });
+            }
+
+            // --- TAG COMBO: gatunki jako fioletowe chipy, podpowiedzi pojedynczych tagów ---
+            function getTagComboTags(host) {
+                const chips = host.querySelector('.tag-chips');
+                if (!chips) return [];
+                return [...chips.querySelectorAll('.tag-chip')].map(c => c.dataset.value);
+            }
+
+            function getTagComboValue(host) {
+                return getTagComboTags(host).join(' / ');
+            }
+
+            function tagComboHas(host, value) {
+                const lower = value.toLowerCase();
+                return getTagComboTags(host).some(t => t.toLowerCase() === lower);
+            }
+
+            function canonicalizeTag(value, listId) {
+                const trimmed = (value || '').trim();
+                if (!trimmed) return '';
+                const options = comboRegistry[listId] || [];
+                const match = options.find(o => o.toLowerCase() === trimmed.toLowerCase());
+                return match || trimmed;
+            }
+
+            function addTagToCombo(host, rawValue) {
+                const listId = host.dataset.tagCombo;
+                const value = canonicalizeTag(rawValue, listId);
+                if (!value || tagComboHas(host, value)) return false;
+                const chips = host.querySelector('.tag-chips');
+                const chip = document.createElement('span');
+                chip.className = 'tag-chip';
+                chip.dataset.value = value;
+                chip.innerHTML = `<span class="tag-chip-text">${escapeHtml(value)}</span><button type="button" class="tag-chip-remove" aria-label="Usuń">×</button>`;
+                chip.querySelector('.tag-chip-remove').addEventListener('click', e => {
+                    e.stopPropagation();
+                    chip.remove();
+                });
+                chips.appendChild(chip);
+                return true;
+            }
+
+            function clearTagCombo(host) {
+                const chips = host.querySelector('.tag-chips');
+                const input = host.querySelector('.tag-combo-input');
+                if (chips) chips.innerHTML = '';
+                if (input) input.value = '';
+                closeTagCombo(host);
+            }
+
+            function setTagComboValue(host, str) {
+                clearTagCombo(host);
+                splitMultiValue(str).forEach(part => addTagToCombo(host, part));
+            }
+
+            function commitTagComboInput(host) {
+                const input = host.querySelector('.tag-combo-input');
+                if (!input) return false;
+                const raw = input.value.trim().replace(/^\/+|\/+$/g, '').trim();
+                if (!raw) return false;
+                const added = addTagToCombo(host, raw);
+                input.value = '';
+                return added;
+            }
+
+            function closeAllTagCombos(exceptHost) {
+                document.querySelectorAll('.tag-combo-host.open').forEach(h => {
+                    if (exceptHost && h === exceptHost) return;
+                    closeTagCombo(h);
+                });
+            }
+
+            function closeTagCombo(host) {
+                const wrap = host.querySelector('.tag-combo-wrap');
+                const ul = host.querySelector('.combo-dropdown');
+                if (wrap) wrap.classList.remove('open');
+                if (ul) ul.hidden = true;
+                host.classList.remove('open');
+            }
+
+            function renderTagComboOptions(host, input, ul, listId) {
+                const query = (input.value || '').trim().toLowerCase();
+                const selected = new Set(getTagComboTags(host).map(t => t.toLowerCase()));
+                const options = (comboRegistry[listId] || []).filter(o => !selected.has(o.toLowerCase()));
+                const filtered = query
+                    ? options.filter(o => o.toLowerCase().includes(query))
+                    : options.slice();
+
+                ul.innerHTML = '';
+                if (!filtered.length) {
+                    const empty = document.createElement('li');
+                    empty.className = 'combo-empty';
+                    empty.textContent = query ? 'Brak dopasowań' : 'Wszystkie gatunki już dodane';
+                    ul.appendChild(empty);
+                } else {
+                    filtered.forEach(opt => {
+                        const li = document.createElement('li');
+                        li.dataset.value = opt;
+                        li.textContent = opt;
+                        ul.appendChild(li);
+                    });
+                }
+
+                const raw = input.value.trim().replace(/^\/+|\/+$/g, '').trim();
+                if (raw && !options.some(o => o.toLowerCase() === raw.toLowerCase()) && !selected.has(raw.toLowerCase())) {
+                    const li = document.createElement('li');
+                    li.className = 'combo-create';
+                    li.dataset.value = canonicalizeTag(raw, listId) || raw;
+                    li.textContent = `Dodaj: „${raw}”`;
+                    ul.appendChild(li);
+                }
+            }
+
+            function openTagCombo(host) {
+                const wrap = host.querySelector('.tag-combo-wrap');
+                const ul = host.querySelector('.combo-dropdown');
+                const input = host.querySelector('.tag-combo-input');
+                const listId = host.dataset.tagCombo;
+                if (!wrap || !ul || !input || !listId) return;
+                closeAllCombos();
+                closeAllTagCombos(host);
+                host.classList.add('open');
+                wrap.classList.add('open');
+                ul.hidden = false;
+                renderTagComboOptions(host, input, ul, listId);
+            }
+
+            function initTagCombos() {
+                document.querySelectorAll('[data-tag-combo]:not([data-tag-ready])').forEach(host => {
+                    host.dataset.tagReady = '1';
+                    host.classList.add('tag-combo-host');
+
+                    const wrap = document.createElement('div');
+                    wrap.className = 'tag-combo-wrap';
+
+                    const inner = document.createElement('div');
+                    inner.className = 'tag-combo-inner';
+
+                    const chips = document.createElement('div');
+                    chips.className = 'tag-chips';
+
+                    const input = document.createElement('input');
+                    input.type = 'text';
+                    input.className = 'tag-combo-input';
+                    input.placeholder = 'Wybierz lub wpisz';
+                    input.setAttribute('autocomplete', 'off');
+
+                    const btn = document.createElement('button');
+                    btn.type = 'button';
+                    btn.className = 'combo-toggle tag-combo-toggle';
+                    btn.setAttribute('aria-label', 'Pokaż listę gatunków');
+                    btn.textContent = '▾';
+
+                    const ul = document.createElement('ul');
+                    ul.className = 'combo-dropdown';
+                    ul.hidden = true;
+
+                    inner.appendChild(chips);
+                    inner.appendChild(input);
+                    wrap.appendChild(inner);
+                    wrap.appendChild(btn);
+                    host.appendChild(wrap);
+                    host.appendChild(ul);
+
+                    const listId = host.dataset.tagCombo;
+                    let activeIdx = -1;
+
+                    function pickTag(li) {
+                        if (!li || li.classList.contains('combo-empty') || li.dataset.value === undefined) return;
+                        addTagToCombo(host, li.dataset.value);
+                        input.value = '';
+                        activeIdx = -1;
+                        renderTagComboOptions(host, input, ul, listId);
+                        input.focus();
+                    }
+
+                    input.addEventListener('focus', () => openTagCombo(host));
+                    input.addEventListener('click', () => openTagCombo(host));
+                    input.addEventListener('input', () => {
+                        activeIdx = -1;
+                        openTagCombo(host);
+                    });
+
+                    btn.addEventListener('mousedown', e => e.preventDefault());
+                    btn.addEventListener('click', e => {
+                        e.stopPropagation();
+                        if (host.classList.contains('open')) {
+                            closeTagCombo(host);
+                        } else {
+                            input.focus();
+                            openTagCombo(host);
+                        }
+                    });
+
+                    ul.addEventListener('mousedown', e => {
+                        const li = e.target.closest('li');
+                        if (li) {
+                            e.preventDefault();
+                            pickTag(li);
+                        }
+                    });
+
+                    input.addEventListener('keydown', e => {
+                        if (e.key === 'Enter') {
+                            e.preventDefault();
+                            const items = [...ul.querySelectorAll('li:not(.combo-empty)')];
+                            if (!ul.hidden && activeIdx >= 0 && items[activeIdx]) {
+                                pickTag(items[activeIdx]);
+                            } else if (commitTagComboInput(host)) {
+                                renderTagComboOptions(host, input, ul, listId);
+                            }
+                            return;
+                        }
+                        if (e.key === 'Backspace' && !input.value) {
+                            const allChips = chips.querySelectorAll('.tag-chip');
+                            if (allChips.length) allChips[allChips.length - 1].remove();
+                            return;
+                        }
+                        if (e.key === 'Escape') {
+                            closeTagCombo(host);
+                            return;
+                        }
+
+                        const items = [...ul.querySelectorAll('li:not(.combo-empty)')];
+                        if (!items.length || ul.hidden) return;
+
+                        if (e.key === 'ArrowDown') {
+                            e.preventDefault();
+                            activeIdx = Math.min(activeIdx + 1, items.length - 1);
+                        } else if (e.key === 'ArrowUp') {
+                            e.preventDefault();
+                            activeIdx = Math.max(activeIdx - 1, 0);
+                        } else {
+                            return;
+                        }
+
+                        items.forEach((li, i) => li.classList.toggle('combo-active', i === activeIdx));
+                        if (activeIdx >= 0) items[activeIdx].scrollIntoView({ block: 'nearest' });
+                    });
+
+                    input.addEventListener('blur', () => {
+                        setTimeout(() => {
+                            if (!host.contains(document.activeElement)) closeTagCombo(host);
+                        }, 150);
+                    });
+                });
+
+                if (!initTagCombos._globalClose) {
+                    initTagCombos._globalClose = true;
+                    document.addEventListener('click', e => {
+                        if (!e.target.closest('.tag-combo-host')) closeAllTagCombos();
+                    });
+                }
+            }
+
+            // Akceptuje 7,25 i 7.25 — parseFloat sam nie radzi sobie z przecinkiem
+            function normalizeRating(value) {
+                if (value === null || value === undefined) return "0";
+                const cleaned = String(value).trim().replace(',', '.');
+                const num = parseFloat(cleaned);
+                if (isNaN(num)) return "0";
+                return Math.min(10, Math.max(0, num)).toString();
+            }
+
+            // Sprawdza czy przeglądarka w ogóle pozwala zapisywać dane
+            function checkStorage() {
+                try {
+                    const testKey = getStorageKey() + '_test';
+                    appStorage.setItem(testKey, '1');
+                    appStorage.removeItem(testKey);
+                    return true;
+                } catch (e) {
+                    return false;
+                }
+            }
+
+            storageAvailable = checkStorage();
+            if (!isElectronApp && (!storageAvailable || location.protocol === 'file:')) {
+                document.getElementById('storageWarning').style.display = 'block';
+            }
+
+            // Zen (i Firefox z kontenerami): każdy kontener = osobny localStorage dla tego samego adresu
+            function updateZenSpaceWarning(loadedFromDefaults) {
+                const el = document.getElementById('containerWarning');
+                if (!el || isElectronApp || location.protocol === 'file:' || !storageAvailable) return;
+                if (sessionStorage.getItem('baza_zen_hint_dismissed') === '1') return;
+                el.style.display = loadedFromDefaults ? 'block' : 'none';
+            }
+
+            document.getElementById('dismissContainerWarning')?.addEventListener('click', () => {
+                sessionStorage.setItem('baza_zen_hint_dismissed', '1');
+                document.getElementById('containerWarning').style.display = 'none';
+            });
+
+            // Uzupełnia brakujące pola u wpisów (migracja)
+            function migrateCurrentData() {
+                let dataMigrated = false;
+                kinoData.forEach((item, index) => {
+                    if (!item.id) { item.id = generateId(); dataMigrated = true; }
+                    if (item.rating === undefined || item.rating === null || item.rating === '') {
+                        item.rating = "0"; dataMigrated = true;
+                    } else {
+                        const normalized = normalizeRating(item.rating);
+                        if (normalized !== String(item.rating)) {
+                            item.rating = normalized; dataMigrated = true;
+                        }
+                    }
+                    if (!item.timestamp) {
+                        item.timestamp = Date.now() - (index * 60000); dataMigrated = true;
+                    }
+                    if (item.review === undefined || item.review === null) {
+                        item.review = ''; dataMigrated = true;
+                    }
+                    if (item.creator === undefined || item.creator === null) {
+                        item.creator = ''; dataMigrated = true;
+                    }
+                    if (item.priority && !canHavePriority(item.status)) {
+                        item.priority = false; dataMigrated = true;
+                    }
+                });
+                return dataMigrated;
+            }
+
+            // Zbiera unikalne pełne wartości pola (np. reżyserzy) — bez dzielenia po „ / ”
+            function collectUniqueFieldValues(field) {
+                const set = new Set();
+                kinoData.forEach(item => {
+                    const val = (item[field] || '').trim();
+                    if (val) set.add(val);
+                });
+                return set;
+            }
+
+            // Dzieli pole z wieloma wartościami (np. "Singleplayer / Multiplayer")
+            function splitMultiValue(str) {
+                if (!str) return [];
+                return str.split('/').map(s => s.trim()).filter(Boolean);
+            }
+
+            // Zbiera unikalne części z bazy + podpowiedzi z konfiguracji kategorii
+            function collectPartsFromData(field, extraSuggestions = []) {
+                const set = new Set(extraSuggestions);
+                kinoData.forEach(item => {
+                    if (item[field]) {
+                        splitMultiValue(item[field]).forEach(p => set.add(p));
+                    }
+                });
+                return set;
+            }
+
+            function canHavePriority(status) {
+                return PRIORITY_STATUSES.includes(status);
+            }
+
+            function itemHasPriority(item) {
+                return !!(item.priority && canHavePriority(item.status));
+            }
+
+            function renderPriorityStar(item) {
+                if (!canHavePriority(item.status)) return '';
+                const active = !!item.priority;
+                const label = active ? 'Priorytet — kliknij, aby usunąć' : 'Oznacz jako priorytet';
+                return `<button type="button" class="priority-btn${active ? ' active' : ''}" data-id="${item.id}" title="${label}" aria-label="${label}">${active ? '★' : '☆'}</button>`;
+            }
+
+            // Szybka wyszukiwarka — tylko tytuł i autor; każde słowo musi się gdzieś znaleźć
+            function itemMatchesQuickSearch(item, term) {
+                const t = (term || '').trim().toLowerCase();
+                if (!t) return true;
+                const haystack = [item.title, item.creator].filter(Boolean).join(' ').toLowerCase();
+                return t.split(/\s+/).filter(Boolean).every(word => haystack.includes(word));
+            }
+
+            // Filtr: puste = wszystkie; dopasowanie po fragmencie lub części wartości
+            function fieldMatchesFilter(filterVal, itemVal) {
+                const f = (filterVal || '').trim();
+                if (!f || f.toLowerCase() === 'wszystkie') return true;
+                const fl = f.toLowerCase();
+                const parts = splitMultiValue(itemVal);
+                if (!parts.length) return false;
+                return parts.some(p => {
+                    const pl = p.toLowerCase();
+                    return pl.includes(fl) || fl.includes(pl);
+                });
+            }
+
+            function renderBadges(value, classFn) {
+                const parts = splitMultiValue(value);
+                if (!parts.length) return '<span class="badge">—</span>';
+                return `<div class="badge-row">${parts.map(p =>
+                    `<span class="badge ${classFn ? classFn(p) : ''}">${escapeHtml(p)}</span>`
+                ).join('')}</div>`;
+            }
+
+            // Aktualizuje tytuł, placeholdery i etykiety po zmianie kategorii
+            function applyCategoryLabels() {
+                const cfg = getCategoryConfig();
+                document.getElementById('mainTitle').textContent = cfg.title;
+                document.title = cfg.title;
+                document.getElementById('newTitle').placeholder = cfg.titlePlaceholder;
+                document.getElementById('newDesc').placeholder = cfg.descPlaceholder;
+                document.getElementById('newWeight').placeholder = cfg.weightPlaceholder;
+                document.getElementById('newMediumLabel').textContent = cfg.mediumLabel;
+                document.getElementById('newFormatLabel').textContent = cfg.formatLabel;
+                document.getElementById('editMediumLabel').textContent = cfg.mediumLabel;
+                document.getElementById('editFormatLabel').textContent = cfg.formatLabel;
+                document.getElementById('filterMediumLabel').textContent = cfg.mediumLabel;
+                document.getElementById('filterFormatLabel').textContent = cfg.formatLabel;
+                document.getElementById('newCreatorLabel').textContent = cfg.creatorLabel;
+                document.getElementById('editCreatorLabel').textContent = cfg.creatorLabel;
+                document.getElementById('filterCreatorLabel').textContent = cfg.creatorLabel;
+                document.getElementById('newCreator').placeholder = cfg.creatorPlaceholder || '';
+                document.getElementById('editCreator').placeholder = cfg.creatorPlaceholder || '';
+                document.getElementById('newMedium').placeholder = cfg.mediumPlaceholder || 'Wybierz lub wpisz';
+                document.getElementById('newFormat').placeholder = cfg.formatPlaceholder || 'Wybierz lub wpisz';
+                document.getElementById('newStatus').placeholder = 'np. ' + cfg.statusSuggestions.join(' / ');
+                document.getElementById('newEra').placeholder = 'np. Nowsze';
+                const hintEl = document.getElementById('multiValueHint');
+                if (hintEl) {
+                    const example = (cfg.mediumPlaceholder || 'A / B').replace(/^np\.\s*/i, '');
+                    hintEl.textContent = `Gatunki wybieraj z listy (fioletowe tagi). ${cfg.mediumLabel}, ${cfg.formatLabel} itd. — wiele wartości oddziel przez „ / ”, np. ${example}`;
+                }
+            }
+
+            function updateCategoryTabs() {
+                document.querySelectorAll('.category-btn').forEach(btn => {
+                    btn.classList.toggle('active', btn.dataset.category === currentCategory);
+                });
+            }
+
+            // Opcje statusu w tabeli (dropdown w wierszu) — z bazy + sugestie kategorii
+            function buildStatusOptions(currentStatus) {
+                const statuses = collectPartsFromData('status', getCategoryConfig().statusSuggestions);
+                if (currentStatus) statuses.add(currentStatus);
+                return Array.from(statuses).sort((a, b) => a.localeCompare(b, 'pl')).map(val =>
+                    `<option value="${escapeHtml(val)}" ${currentStatus === val ? 'selected' : ''}>${escapeHtml(val)}</option>`
+                ).join('');
+            }
+
+            // Wczytuje bazę wybranej kategorii z localStorage
+            function loadCategoryData(category) {
+                currentCategory = category;
+                appStorage.setItem('bazaAktywnaKategoria', category);
+                const cfg = CATEGORIES[category];
+
+                selectedGenres.clear();
+                expandedIds.clear();
+                currentEditingId = null;
+
+                let loadedFromDefaults = false;
+                try {
+                    const stored = appStorage.getItem(cfg.storageKey);
+                    kinoData = stored ? JSON.parse(stored) : null;
+                } catch (e) {
+                    kinoData = null;
+                }
+
+                if (!Array.isArray(kinoData) || kinoData.length === 0) {
+                    kinoData = JSON.parse(JSON.stringify(cfg.defaultData));
+                    loadedFromDefaults = true;
+                }
+
+                const dataMigrated = migrateCurrentData();
+                applyCategoryLabels();
+                updateCategoryTabs();
+                // Nie zapisuj demo-danych od razu — inaczej Zen w „pustej” przestrzeni na stałe zapisze 3 przykłady
+                if (dataMigrated && !loadedFromDefaults) saveData(true);
+                updateZenSpaceWarning(loadedFromDefaults);
+            }
+
+            // Przełączenie kategorii u góry — zapisuje starą, ładuje nową, zamyka modale
+            function switchCategory(category) {
+                if (category === currentCategory || !CATEGORIES[category]) return;
+                saveData();
+                closeAddModal();
+                document.getElementById("editModal").style.display = "none";
+                loadCategoryData(category);
+                document.getElementById("creatorFilter").value = "";
+                document.getElementById("mediumFilter").value = "";
+                document.getElementById("formatFilter").value = "";
+                document.getElementById("weightFilter").value = "";
+                document.getElementById("statusFilter").value = "";
+                document.getElementById("eraFilter").value = "";
+                document.getElementById("sortFilter").value = "newest";
+                document.getElementById("genreSearch").value = "";
+                document.getElementById("quickSearch").value = "";
+                genreLogic = 'OR';
+                document.getElementById('btnLogicOr').classList.add('active');
+                document.getElementById('btnLogicAnd').classList.remove('active');
+                updateUI();
+            }
+
+            // Zapisuje aktywną kategorię do localStorage (silent=true bez toasta, np. przy migracji)
+            function saveData(silent) {
+                if (!storageAvailable) return false;
+                try {
+                    appStorage.setItem(getStorageKey(), JSON.stringify(kinoData));
+                    if (!silent) showSaveToast();
+                    return true;
+                } catch (e) {
+                    storageAvailable = false;
+                    document.getElementById('storageWarning').style.display = 'block';
+                    return false;
+                }
+            }
+
+            // Krótki zielony komunikat „Zapisano” po udanym zapisie
+            function showSaveToast() {
+                const toast = document.getElementById('saveToast');
+                toast.classList.add('visible');
+                clearTimeout(showSaveToast._timer);
+                showSaveToast._timer = setTimeout(() => toast.classList.remove('visible'), 1500);
+            }
+
+            const addModal = document.getElementById("addModal");
+
+            // Otwiera duży modal dodawania (reset formularza przy każdym otwarciu)
+            function openAddModal() {
+                document.getElementById("addEntryForm").reset();
+                clearTagCombo(document.getElementById('newGenreHost'));
+                applyCategoryLabels();
+                addModal.style.display = "flex";
+            }
+
+            function closeAddModal() {
+                addModal.style.display = "none";
+            }
+
+            document.getElementById("openAddModalBtn").addEventListener("click", openAddModal);
+            document.getElementById("addModalCancelBtn").addEventListener("click", closeAddModal);
+            addModal.addEventListener("click", e => { if (e.target === addModal) closeAddModal(); });
+
+            // F5 odświeża widok; Escape zamyka otwarty modal
+            document.addEventListener("keydown", e => {
+                if (e.key === "F5") {
+                    e.preventDefault();
+                    refreshView();
+                    return;
+                }
+                if (e.key !== "Escape") return;
+                if (addModal.style.display === "flex") closeAddModal();
+                if (document.getElementById("editModal").style.display === "flex") {
+                    document.getElementById("editModal").style.display = "none";
+                }
+            });
+
+            // --- FORMULARZ DODAWANIA (w modalu): po kliknięciu „Dodaj do bazy” ---
+            document.getElementById("addEntryForm").addEventListener("submit", function(e) {
+                e.preventDefault();  // nie przeładowuj strony (domyślne zachowanie formularza)
+                const genreHost = document.getElementById('newGenreHost');
+                commitTagComboInput(genreHost);
+                const genreVal = getTagComboValue(genreHost);
+                if (!genreVal) {
+                    genreHost.querySelector('.tag-combo-input')?.focus();
+                    return;
+                }
+                const newItem = {
+                    id: generateId(),
+                    title: document.getElementById("newTitle").value,
+                    creator: document.getElementById("newCreator").value.trim(),
+                    rating: normalizeRating(document.getElementById("newRating").value),
+                    timestamp: Date.now(),
+                    description: document.getElementById("newDesc").value,
+                    review: document.getElementById("newReview").value,
+                    medium: document.getElementById("newMedium").value,
+                    format: document.getElementById("newFormat").value,
+                    genre: genreVal,
+                    weight: document.getElementById("newWeight").value,
+                    era: document.getElementById("newEra").value,
+                    status: document.getElementById("newStatus").value
+                };
+                kinoData.unshift(newItem);  // dodaj na początek listy
+                saveData();
+                updateUI();
+                closeAddModal();
+            });
+
+            // Alfabetycznie (PL), zaznaczone gatunki na początku listy filtrów
+            function sortGenresForFilter(genres, selected) {
+                const alpha = (a, b) => a.localeCompare(b, 'pl');
+                const all = Array.from(genres).sort(alpha);
+                const picked = all.filter(g => selected.has(g));
+                const rest = all.filter(g => !selected.has(g));
+                return [...picked, ...rest];
+            }
+
+            function renderGenreFilterTags() {
+                const genres = collectPartsFromData('genre');
+                const tagsContainer = document.getElementById("genreTagsContainer");
+                tagsContainer.innerHTML = "";
+
+                sortGenresForFilter(genres, selectedGenres).forEach(g => {
+                    const tag = document.createElement("span");
+                    tag.className = "filter-tag";
+                    if (selectedGenres.has(g)) tag.classList.add("active");
+                    tag.textContent = g;
+                    tag.addEventListener("click", () => {
+                        if (selectedGenres.has(g)) selectedGenres.delete(g);
+                        else selectedGenres.add(g);
+                        renderGenreFilterTags();
+                        filterData();
+                    });
+                    tagsContainer.appendChild(tag);
+                });
+
+                triggerTagSearch();
+            }
+
+            // Buduje opcje comboboxów i klikalne tagi gatunków
+            function populateFiltersAndDatalists() {
+                const cfg = getCategoryConfig();
+                const genres = collectPartsFromData('genre');
+                const mediums = collectPartsFromData('medium', cfg.mediumSuggestions);
+                const formats = collectPartsFromData('format', cfg.formatSuggestions);
+                const weights = collectPartsFromData('weight', ['Lekkie', 'Średnie', 'Ciężkie']);
+                const statuses = collectPartsFromData('status', cfg.statusSuggestions);
+                const eras = collectPartsFromData('era', DEFAULT_ERAS);
+                const creators = collectUniqueFieldValues('creator');
+
+                setComboOptions('creatorList', creators);
+                setComboOptions('creatorFilterList', creators);
+                setComboOptions('mediumList', mediums);
+                setComboOptions('formatList', formats);
+                setComboOptions('mediumFilterList', mediums);
+                setComboOptions('formatFilterList', formats);
+                setComboOptions('weightFilterList', weights);
+                setComboOptions('weightList', weights);
+                setComboOptions('statusFilterList', statuses);
+                setComboOptions('statusList', statuses);
+                setComboOptions('eraFilterList', eras);
+                setComboOptions('eraList', eras);
+
+                setComboOptions('genreList', genres);
+                renderGenreFilterTags();
+            }
+
+            // Zwraca klasę CSS koloru dla statusu (zielony/pomarańczowy/niebieski)
+            function getStatusClass(status) {
+                if (["Obejrzane", "Przeczytane", "Ukończone"].includes(status)) return "status-obejrzane";
+                if (status === "W trakcie") return "status-wtrakcie";
+                if (["Do obejrzenia", "Do przeczytania", "Do zagrania"].includes(status)) return "status-doobejrzenia";
+                return "";
+            }
+            
+            function getTypeClass(medium) {
+                if (medium === 'Animacja' || medium === 'Fikcja') return 'type-animacja';
+                return 'type-liveaction';
+            }
+
+            function getFormatClass(format) {
+                if (format === 'Serial' || format === 'Mini serial') return 'format-serial';
+                return 'format-film';
+            }
+
+            // Generuje HTML jednej połowy panelu (Opis LUB Recenzja) z przyciskiem Edytuj
+            function renderDetailsHalf(id, field, label, text, emptyHint) {
+                const display = text ? escapeHtml(text) : emptyHint;
+                const emptyClass = text ? '' : ' empty';
+                return `
+                    <div class="details-half" data-panel-field="${field}">
+                        <div class="details-header">
+                            <h4>${label}</h4>
+                            <button type="button" class="panel-edit-btn" data-id="${id}" data-field="${field}">Edytuj</button>
+                        </div>
+                        <div class="details-view">
+                            <div class="details-text${emptyClass}">${display}</div>
+                        </div>
+                        <div class="details-edit" hidden>
+                            <textarea data-field="${field}">${escapeTextarea(text)}</textarea>
+                            <div class="panel-actions">
+                                <button type="button" class="panel-save-btn" data-id="${id}" data-field="${field}">Zapisz</button>
+                                <button type="button" class="panel-cancel-btn" data-id="${id}" data-field="${field}">Anuluj</button>
+                            </div>
+                        </div>
+                    </div>
+                `;
+            }
+
+            // Rysuje całą tabelę — jeden wiersz główny + ukryty wiersz z panelem notatek
+            function renderTable(data) {
+                const tbody = document.getElementById("dbTableBody");
+                tbody.innerHTML = "";
+
+                data.forEach((item) => {
+                    const isOpen = expandedIds.has(item.id);
+                    const row = document.createElement("tr");
+                    row.className = "main-row";
+                    row.innerHTML = `
+                        <td class="title-cell">
+                            <div class="title-row">
+                                ${renderPriorityStar(item)}
+                                <div class="title-main">
+                                    <strong>${escapeHtml(item.title)}</strong>
+                                    ${item.creator ? `<div class="title-sub">${escapeHtml(item.creator)}</div>` : ''}
+                                </div>
+                            </div>
+                        </td>
+                        <td class="rating-cell">
+                            <span>⭐</span>
+                            <input type="text" class="rating-input" data-id="${item.id}" value="${escapeHtml(item.rating || '0')}" inputmode="decimal" title="Ocena 0–10 (np. 7,25 lub 7.25)">
+                        </td>
+                        <td class="details-col">
+                            <button type="button" class="details-toggle${isOpen ? ' open' : ''}" data-id="${item.id}" title="Rozwiń opis i recenzję">
+                                <span class="details-icon" aria-hidden="true"></span>
+                            </button>
+                        </td>
+                        <td>
+                            ${renderBadges(item.medium, getTypeClass)}
+                            ${renderBadges(item.format, getFormatClass)}
+                        </td>
+                        <td>${escapeHtml(item.genre)}</td>
+                        <td>${escapeHtml(item.weight)}<br><small style="color:#666">${escapeHtml(item.era)}</small></td>
+                        <td class="action-cell">
+                            <div class="action-cell-inner">
+                                <select class="status-select ${getStatusClass(item.status)}" data-id="${item.id}">
+                                    ${buildStatusOptions(item.status)}
+                                </select>
+                                <button type="button" class="edit-btn" data-id="${item.id}" title="Edytuj całą pozycję">☰</button>
+                            </div>
+                        </td>
+                    `;
+                    tbody.appendChild(row);
+
+                    const detailRow = document.createElement("tr");
+                    detailRow.className = "details-row";
+                    detailRow.dataset.id = item.id;
+                    detailRow.style.display = isOpen ? "table-row" : "none";
+                    detailRow.innerHTML = `
+                        <td colspan="7">
+                            <div class="details-panel">
+                                ${renderDetailsHalf(item.id, 'description', 'Opis', item.description || '', 'Brak opisu — kliknij Edytuj, żeby dodać.')}
+                                ${renderDetailsHalf(item.id, 'review', 'Moja recenzja', item.review || '', 'Brak recenzji — kliknij Edytuj, żeby opisać wrażenia.')}
+                            </div>
+                        </td>
+                    `;
+                    tbody.appendChild(detailRow);
+                });
+            }
+
+            // Rozwija / zwija panel opis + recenzja pod wierszem
+            function toggleDetailsPanel(id) {
+                if (expandedIds.has(id)) {
+                    expandedIds.delete(id);
+                } else {
+                    expandedIds.add(id);
+                }
+                const detailRow = document.querySelector(`tr.details-row[data-id="${id}"]`);
+                const toggleBtn = document.querySelector(`button.details-toggle[data-id="${id}"]`);
+                if (detailRow) {
+                    const open = expandedIds.has(id);
+                    detailRow.style.display = open ? "table-row" : "none";
+                    if (toggleBtn) toggleBtn.classList.toggle('open', open);
+                }
+            }
+
+            // W panelu notatek: przełącza z podglądu na edycję (textarea)
+            function startPanelEdit(halfEl) {
+                halfEl.querySelector('.details-view').hidden = true;
+                halfEl.querySelector('.details-edit').hidden = false;
+                const textarea = halfEl.querySelector('textarea');
+                textarea.focus();
+            }
+
+            // Anuluje edycję w panelu — przywraca stary tekst
+            function cancelPanelEdit(halfEl, originalText) {
+                halfEl.querySelector('textarea').value = originalText;
+                halfEl.querySelector('.details-view').hidden = false;
+                halfEl.querySelector('.details-edit').hidden = true;
+            }
+
+            // Po zapisie w panelu: odśwież wyświetlany tekst bez przebudowy całej tabeli
+            function refreshDetailsHalf(id, field) {
+                const item = kinoData.find(i => i.id === id);
+                if (!item) return;
+                const halfEl = document.querySelector(`tr.details-row[data-id="${id}"] .details-half[data-panel-field="${field}"]`);
+                if (!halfEl) return;
+                const text = item[field] || '';
+                const emptyHint = field === 'description'
+                    ? 'Brak opisu — kliknij Edytuj, żeby dodać.'
+                    : 'Brak recenzji — kliknij Edytuj, żeby opisać wrażenia.';
+                const textEl = halfEl.querySelector('.details-text');
+                textEl.textContent = text || emptyHint;
+                textEl.classList.toggle('empty', !text);
+                halfEl.querySelector('textarea').value = text;
+                halfEl.querySelector('.details-view').hidden = false;
+                halfEl.querySelector('.details-edit').hidden = true;
+            }
+
+            // Zapis oceny wpisanej bezpośrednio w tabeli (kolumna ⭐)
+            function updateRating(id, rawValue, inputEl) {
+                const index = kinoData.findIndex(item => item.id === id);
+                if (index === -1) return;
+                const normalized = normalizeRating(rawValue);
+                kinoData[index].rating = normalized;
+                if (inputEl) inputEl.value = normalized;
+                saveData();
+                filterData();
+            }
+
+            // F5 — przeładuj dane i odśwież tabelę (sortowanie, filtry, priorytety)
+            function refreshView() {
+                if (typeof appStorage.reloadAll === 'function') {
+                    appStorage.reloadAll();
+                }
+                const cfg = CATEGORIES[currentCategory];
+                try {
+                    const stored = appStorage.getItem(cfg.storageKey);
+                    if (stored) {
+                        const parsed = JSON.parse(stored);
+                        if (Array.isArray(parsed)) kinoData = parsed;
+                    }
+                } catch (e) {}
+                migrateCurrentData();
+                updateUI();
+            }
+
+            // --- OBSŁUGA TABELI: zmiana statusu / oceny (event delegation — jeden listener na całą tabelę) ---
+            document.getElementById("dbTableBody").addEventListener("change", function(e) {
+                if (e.target.classList.contains("status-select")) {
+                    const id = e.target.getAttribute("data-id");
+                    const index = kinoData.findIndex(item => item.id === id);
+                    if (index !== -1) {
+                        const newStatus = e.target.value;
+                        kinoData[index].status = newStatus;
+                        if (!canHavePriority(newStatus)) kinoData[index].priority = false;
+                        saveData();
+                        updateUI();
+                    }
+                }
+                if (e.target.classList.contains("rating-input")) {
+                    updateRating(e.target.getAttribute("data-id"), e.target.value, e.target);
+                }
+            });
+
+            // Enter w polu oceny = zapisz i wyjdź z pola
+            document.getElementById("dbTableBody").addEventListener("keydown", function(e) {
+                if (e.target.classList.contains("rating-input") && e.key === "Enter") {
+                    e.preventDefault();
+                    updateRating(e.target.getAttribute("data-id"), e.target.value, e.target);
+                    e.target.blur();
+                }
+            });
+
+            // --- OBSŁUGA TABELI: kliknięcia (notatki, edycja panelu, modal ☰) ---
+            document.getElementById("dbTableBody").addEventListener("click", function(e) {
+                const priorityBtn = e.target.closest('.priority-btn');
+                if (priorityBtn) {
+                    const id = priorityBtn.getAttribute('data-id');
+                    const index = kinoData.findIndex(item => item.id === id);
+                    if (index !== -1 && canHavePriority(kinoData[index].status)) {
+                        kinoData[index].priority = !kinoData[index].priority;
+                        saveData();
+                        filterData();
+                    }
+                    return;
+                }
+
+                const toggleBtn = e.target.closest('.details-toggle');
+                if (toggleBtn) {
+                    toggleDetailsPanel(toggleBtn.getAttribute('data-id'));
+                    return;
+                }
+
+                const editPanelBtn = e.target.closest('.panel-edit-btn');
+                if (editPanelBtn) {
+                    const halfEl = editPanelBtn.closest('.details-half');
+                    if (halfEl) startPanelEdit(halfEl);
+                    return;
+                }
+
+                const savePanelBtn = e.target.closest('.panel-save-btn');
+                if (savePanelBtn) {
+                    const id = savePanelBtn.getAttribute('data-id');
+                    const field = savePanelBtn.getAttribute('data-field');
+                    const halfEl = savePanelBtn.closest('.details-half');
+                    const value = halfEl.querySelector('textarea').value.trim();
+                    const index = kinoData.findIndex(item => item.id === id);
+                    if (index !== -1) {
+                        kinoData[index][field] = value;
+                        saveData();
+                        refreshDetailsHalf(id, field);
+                    }
+                    return;
+                }
+
+                const cancelPanelBtn = e.target.closest('.panel-cancel-btn');
+                if (cancelPanelBtn) {
+                    const id = cancelPanelBtn.getAttribute('data-id');
+                    const field = cancelPanelBtn.getAttribute('data-field');
+                    const item = kinoData.find(i => i.id === id);
+                    const halfEl = cancelPanelBtn.closest('.details-half');
+                    if (item && halfEl) cancelPanelEdit(halfEl, item[field] || '');
+                    return;
+                }
+
+                const editBtn = e.target.closest('.edit-btn');
+                if (editBtn) {
+                    const id = editBtn.getAttribute("data-id");
+                    const item = kinoData.find(i => i.id === id);
+                    if (item) {
+                        currentEditingId = id;
+                        document.getElementById("editTitle").value = item.title;
+                        document.getElementById("editCreator").value = item.creator || '';
+                        document.getElementById("editRating").value = item.rating || "0";
+                        document.getElementById("editDesc").value = item.description || '';
+                        document.getElementById("editReview").value = item.review || '';
+                        document.getElementById("editMedium").value = item.medium;
+                        document.getElementById("editFormat").value = item.format;
+                        setTagComboValue(document.getElementById('editGenreHost'), item.genre);
+                        document.getElementById("editWeight").value = item.weight;
+                        document.getElementById("editEra").value = item.era;
+                        document.getElementById("editStatus").value = item.status;
+                        document.getElementById("editModal").style.display = "flex";
+                    }
+                }
+            });
+
+            const editModal = document.getElementById("editModal");
+
+            // --- MODAL EDYCJI: zapisz wszystkie pola pozycji ---
+            document.getElementById("editEntryForm").addEventListener("submit", function(e) {
+                e.preventDefault();
+                const editGenreHost = document.getElementById('editGenreHost');
+                commitTagComboInput(editGenreHost);
+                const genreVal = getTagComboValue(editGenreHost);
+                if (!genreVal) {
+                    editGenreHost.querySelector('.tag-combo-input')?.focus();
+                    return;
+                }
+                const index = kinoData.findIndex(item => item.id === currentEditingId);
+                if (index !== -1) {
+                    const oldTimestamp = kinoData[index].timestamp || Date.now();
+                    const oldPriority = !!kinoData[index].priority;
+                    const newStatus = document.getElementById("editStatus").value;
+                    kinoData[index] = {
+                        id: currentEditingId, // Zachowujemy ID
+                        title: document.getElementById("editTitle").value,
+                        creator: document.getElementById("editCreator").value.trim(),
+                        rating: normalizeRating(document.getElementById("editRating").value),
+                        timestamp: oldTimestamp,
+                        description: document.getElementById("editDesc").value,
+                        review: document.getElementById("editReview").value,
+                        medium: document.getElementById("editMedium").value,
+                        format: document.getElementById("editFormat").value,
+                        genre: genreVal,
+                        weight: document.getElementById("editWeight").value,
+                        era: document.getElementById("editEra").value,
+                        status: newStatus,
+                        priority: canHavePriority(newStatus) ? oldPriority : false
+                    };
+                    saveData();
+                    updateUI();
+                    editModal.style.display = "none";
+                }
+            });
+
+            // --- MODAL EDYCJI: usuń wpis z bazy ---
+            document.getElementById("modalDeleteBtn").addEventListener("click", function() {
+                const itemToDelete = kinoData.find(i => i.id === currentEditingId);
+                if(itemToDelete && confirm(`Czy na pewno chcesz bezpowrotnie usunąć "${itemToDelete.title}" ze swojej bazy?`)) {
+                    kinoData = kinoData.filter(item => item.id !== currentEditingId);
+                    expandedIds.delete(currentEditingId);
+                    saveData();
+                    updateUI();
+                    editModal.style.display = "none";
+                }
+            });
+
+            document.getElementById("modalCancelBtn").addEventListener("click", () => editModal.style.display = "none");
+            window.addEventListener("click", e => { if (e.target === editModal) editModal.style.display = "none"; });
+
+            // --- FILTR GATUNKÓW: przełącznik LUB / I ---
+            document.getElementById('btnLogicOr').addEventListener('click', function() {
+                genreLogic = 'OR';
+                this.classList.add('active');
+                document.getElementById('btnLogicAnd').classList.remove('active');
+                filterData();
+            });
+
+            document.getElementById('btnLogicAnd').addEventListener('click', function() {
+                genreLogic = 'AND';
+                this.classList.add('active');
+                document.getElementById('btnLogicOr').classList.remove('active');
+                filterData();
+            });
+
+            // Wyszukiwarka tagów gatunków (pole „Szukaj gatunku…”)
+            function triggerTagSearch() {
+                const term = document.getElementById('genreSearch').value.toLowerCase();
+                const tags = document.querySelectorAll('.filter-tag');
+                tags.forEach(tag => {
+                    if (tag.textContent.toLowerCase().includes(term)) {
+                        tag.style.display = 'inline-block';
+                    } else {
+                        tag.style.display = 'none';
+                    }
+                });
+            }
+            document.getElementById('genreSearch').addEventListener('input', triggerTagSearch);
+
+            // Filtruje i sortuje kinoData, potem rysuje wynik w tabeli
+            function filterData() {
+                updateSortFilterHighlight();
+                const quickSearch = document.getElementById("quickSearch").value;
+                const creator = document.getElementById("creatorFilter").value;
+                const medium = document.getElementById("mediumFilter").value;
+                const format = document.getElementById("formatFilter").value;
+                const weight = document.getElementById("weightFilter").value;
+                const status = document.getElementById("statusFilter").value;
+                const era = document.getElementById("eraFilter").value;
+                const sortOrder = document.getElementById("sortFilter").value;
+
+                let result = kinoData.filter(item => {
+                    let matchesGenre = true;
+                    if (selectedGenres.size > 0) {
+                        const itemGenres = item.genre ? item.genre.split('/').map(g => g.trim().toLowerCase()) : [];
+                        const selectedArr = Array.from(selectedGenres).map(g => g.toLowerCase());
+                        
+                        if (genreLogic === 'OR') {
+                            matchesGenre = selectedArr.some(g => itemGenres.includes(g));
+                        } else {
+                            matchesGenre = selectedArr.every(g => itemGenres.includes(g));
+                        }
+                    }
+
+                    return itemMatchesQuickSearch(item, quickSearch) &&
+                           fieldMatchesFilter(creator, item.creator) &&
+                           fieldMatchesFilter(medium, item.medium) &&
+                           fieldMatchesFilter(format, item.format) &&
+                           fieldMatchesFilter(weight, item.weight) &&
+                           fieldMatchesFilter(status, item.status) &&
+                           fieldMatchesFilter(era, item.era) &&
+                           matchesGenre;
+                });
+
+                result.sort((a, b) => {
+                    const rA = parseFloat(a.rating) || 0;
+                    const rB = parseFloat(b.rating) || 0;
+                    const tA = a.timestamp || 0;
+                    const tB = b.timestamp || 0;
+                    const titleA = (a.title || "").toLowerCase();
+                    const titleB = (b.title || "").toLowerCase();
+
+                    if (sortOrder === "priority") {
+                        const pA = itemHasPriority(a) ? 1 : 0;
+                        const pB = itemHasPriority(b) ? 1 : 0;
+                        if (pB !== pA) return pB - pA;
+                        return tB - tA;
+                    }
+                    if (sortOrder === "newest") return tB - tA;
+                    if (sortOrder === "oldest") return tA - tB;
+                    if (sortOrder === "ratingDesc") return rB - rA;
+                    if (sortOrder === "ratingAsc") return rA - rB;
+                    if (sortOrder === "alphaAZ") return titleA.localeCompare(titleB, 'pl');
+                    if (sortOrder === "alphaZA") return titleB.localeCompare(titleA, 'pl');
+                    return 0;
+                });
+
+                renderTable(result);
+            }
+
+            // Przywraca wszystkie filtry do domyślnych wartości
+            document.getElementById("resetFiltersBtn").addEventListener("click", function() {
+                document.getElementById("creatorFilter").value = "";
+                document.getElementById("mediumFilter").value = "";
+                document.getElementById("formatFilter").value = "";
+                document.getElementById("weightFilter").value = "";
+                document.getElementById("statusFilter").value = "";
+                document.getElementById("eraFilter").value = "";
+                document.getElementById("sortFilter").value = "newest";
+                document.getElementById("genreSearch").value = "";
+                document.getElementById("quickSearch").value = "";
+                
+                selectedGenres.clear();
+                
+                genreLogic = 'OR';
+                document.getElementById('btnLogicOr').classList.add('active');
+                document.getElementById('btnLogicAnd').classList.remove('active');
+                
+                updateUI();
+            });
+
+            // Odświeża filtry + tabelę — wołaj po każdej zmianie danych
+            function updateUI() {
+                populateFiltersAndDatalists();
+                filterData();
+            }
+
+            // Filtry combobox: input + change; sortowanie zostaje na <select>
+            ["creatorFilter", "mediumFilter", "formatFilter", "weightFilter", "statusFilter", "eraFilter"].forEach(id => {
+                const el = document.getElementById(id);
+                el.addEventListener("input", filterData);
+                el.addEventListener("change", filterData);
+            });
+            function updateSortFilterHighlight() {
+                document.getElementById("sortFilter").classList.toggle(
+                    'sort-priority-active',
+                    document.getElementById("sortFilter").value === 'priority'
+                );
+            }
+
+            document.getElementById("sortFilter").addEventListener("change", function() {
+                updateSortFilterHighlight();
+                filterData();
+            });
+            updateSortFilterHighlight();
+            document.getElementById("quickSearch").addEventListener("input", filterData);
+
+            // --- BACKUP: odczyt / zapis dowolnej sekcji z localStorage ---
+            function loadStoredData(category) {
+                const cfg = CATEGORIES[category];
+                try {
+                    const stored = appStorage.getItem(cfg.storageKey);
+                    if (stored) {
+                        const parsed = JSON.parse(stored);
+                        if (Array.isArray(parsed)) return parsed;
+                    }
+                } catch (e) { /* ignoruj */ }
+                return JSON.parse(JSON.stringify(cfg.defaultData));
+            }
+
+            function saveStoredData(category, data, silent) {
+                if (!storageAvailable) return false;
+                try {
+                    appStorage.setItem(CATEGORIES[category].storageKey, JSON.stringify(data));
+                    if (!silent) showSaveToast();
+                    return true;
+                } catch (e) {
+                    storageAvailable = false;
+                    document.getElementById('storageWarning').style.display = 'block';
+                    return false;
+                }
+            }
+
+            function refreshCurrentCategoryIfNeeded(categories) {
+                if (categories.includes(currentCategory)) {
+                    kinoData = loadStoredData(currentCategory);
+                    updateUI();
+                }
+            }
+
+            // Po imporcie z backupu — przywraca ostatnio otwartą zakładkę (Kino/Książki/Gry)
+            function restoreActiveCategoryFromBackup(payload) {
+                const cat = payload.activeCategory;
+                if (!cat || !CATEGORIES[cat]) return;
+                if (cat !== currentCategory) {
+                    switchCategory(cat);
+                } else {
+                    kinoData = loadStoredData(currentCategory);
+                    updateUI();
+                }
+            }
+
+            // Przygotowuje wpis z importu — domyślne wartości zależą od sekcji
+            function normalizeImportedItem(item, index, timestampOffset, category) {
+                const cfg = CATEGORIES[category];
+                const status = item.status || cfg.statusSuggestions[cfg.statusSuggestions.length - 1] || '';
+                return {
+                    id: item.id || generateId(),
+                    title: item.title,
+                    creator: item.creator || '',
+                    rating: normalizeRating(item.rating ?? '0'),
+                    timestamp: item.timestamp || (Date.now() - timestampOffset),
+                    description: item.description || '',
+                    review: item.review || '',
+                    medium: item.medium || '',
+                    format: item.format || '',
+                    genre: item.genre || '',
+                    weight: item.weight || 'Średnie',
+                    era: item.era || 'Nowsze',
+                    status,
+                    priority: canHavePriority(status) && !!item.priority
+                };
+            }
+
+            function migrateArray(data) {
+                data.forEach((item, index) => {
+                    if (!item.id) item.id = generateId();
+                    if (!item.rating) item.rating = '0';
+                    else item.rating = normalizeRating(item.rating);
+                    if (!item.timestamp) item.timestamp = Date.now() - (index * 60000);
+                    if (item.review === undefined || item.review === null) item.review = '';
+                    if (item.creator === undefined || item.creator === null) item.creator = '';
+                    if (item.priority && !canHavePriority(item.status)) item.priority = false;
+                });
+                return data;
+            }
+
+            // Rozpakowuje JSON: nowy format {kinematografia:[],...} lub stara tablica
+            function parseImportPayload(raw, selectedCategories) {
+                if (Array.isArray(raw)) {
+                    if (selectedCategories.length !== 1) {
+                        throw new Error('Stary format pliku (sama tablica) działa tylko przy jednej zaznaczonej sekcji.');
+                    }
+                    return { [selectedCategories[0]]: raw };
+                }
+                if (!raw || typeof raw !== 'object') {
+                    throw new Error('Nieprawidłowy format JSON.');
+                }
+                const payload = {};
+                selectedCategories.forEach(cat => {
+                    if (Array.isArray(raw[cat]) && raw[cat].length > 0) {
+                        payload[cat] = raw[cat];
+                    }
+                });
+                if (Object.keys(payload).length === 0) {
+                    throw new Error('W pliku nie ma danych dla zaznaczonych sekcji.');
+                }
+                return payload;
+            }
+
+            function mergeIntoArray(targetData, imported, category) {
+                const data = [...targetData];
+                const existingTitles = new Set(data.map(i => i.title.trim().toLowerCase()));
+                let added = 0, skipped = 0;
+                imported.forEach((item, index) => {
+                    const normalized = normalizeImportedItem(item, index, index * 1000, category);
+                    const key = normalized.title.trim().toLowerCase();
+                    if (existingTitles.has(key)) { skipped++; return; }
+                    data.unshift(normalized);
+                    existingTitles.add(key);
+                    added++;
+                });
+                return { data, added, skipped };
+            }
+
+            function updateArrayFromImport(targetData, imported, category) {
+                const data = [...targetData];
+                const titleToIndex = {};
+                data.forEach((item, index) => {
+                    titleToIndex[item.title.trim().toLowerCase()] = index;
+                });
+                let updated = 0, notFound = 0;
+                imported.forEach((item, index) => {
+                    const normalized = normalizeImportedItem(item, index, 0, category);
+                    const key = normalized.title.trim().toLowerCase();
+                    const dbIndex = titleToIndex[key];
+                    if (dbIndex === undefined) { notFound++; return; }
+                    const existing = data[dbIndex];
+                    data[dbIndex] = {
+                        ...existing,
+                        description: normalized.description || existing.description,
+                        creator: normalized.creator || existing.creator,
+                        genre: normalized.genre || existing.genre,
+                        medium: normalized.medium || existing.medium,
+                        format: normalized.format || existing.format,
+                        weight: normalized.weight || existing.weight,
+                        era: normalized.era || existing.era
+                    };
+                    updated++;
+                });
+                return { data, updated, notFound };
+            }
+
+            // --- MODAL backupu: wybór sekcji dla każdej operacji ---
+            const backupModal = document.getElementById('backupModal');
+            let pendingBackupAction = null;
+            let pendingBackupCategories = [];
+
+            const BACKUP_ACTIONS = {
+                export: {
+                    title: 'Pobierz kopię (eksport)',
+                    desc: 'Zapisze wybrane sekcje do jednego pliku JSON. Możesz zaznaczyć jedną, dwie lub wszystkie trzy.'
+                },
+                'import-replace': {
+                    title: 'Wczytaj kopię (zastąp)',
+                    desc: 'Zastąpi CAŁĄ zawartość wybranych sekcji danymi z pliku. Uwaga: obecna lista w tych sekcjach zniknie.'
+                },
+                'import-merge': {
+                    title: 'Dopisz z pliku (merge)',
+                    desc: 'Doda nowe pozycje z pliku do wybranych sekcji. Duplikaty po tytule zostaną pominięte.'
+                },
+                'import-update': {
+                    title: 'Aktualizuj gatunki z pliku',
+                    desc: 'Nadpisze opisy i gatunki u pasujących tytułów. Oceny, recenzje i statusy zostaną bez zmian.'
+                }
+            };
+
+            function getSelectedBackupCategories() {
+                return [...document.querySelectorAll('.backup-cat-cb:checked')].map(cb => cb.value);
+            }
+
+            function setBackupCategoryChecks(categories) {
+                document.querySelectorAll('.backup-cat-cb').forEach(cb => {
+                    cb.checked = categories.includes(cb.value);
+                });
+                const all = Object.keys(CATEGORIES);
+                document.getElementById('backupCatAll').checked =
+                    categories.length === all.length && all.every(c => categories.includes(c));
+            }
+
+            function openBackupModal(action) {
+                pendingBackupAction = action;
+                const info = BACKUP_ACTIONS[action];
+                document.getElementById('backupModalTitle').textContent = info.title;
+                document.getElementById('backupModalDesc').textContent = info.desc;
+                setBackupCategoryChecks([currentCategory]);
+                backupModal.style.display = 'flex';
+            }
+
+            function closeBackupModal(clearPending) {
+                backupModal.style.display = 'none';
+                if (clearPending !== false) {
+                    pendingBackupAction = null;
+                    pendingBackupCategories = [];
+                }
+            }
+
+            function runExport(categories) {
+                const payload = {
+                    exportVersion: 1,
+                    exportedAt: new Date().toISOString(),
+                    activeCategory: currentCategory
+                };
+                categories.forEach(cat => {
+                    payload[cat] = loadStoredData(cat);
+                });
+                const filename = categories.length === 1
+                    ? CATEGORIES[categories[0]].backupName
+                    : 'baza_wszystkie_sekcje_backup.json';
+                const dataStr = 'data:text/json;charset=utf-8,' + encodeURIComponent(JSON.stringify(payload, null, 2));
+                const a = document.createElement('a');
+                a.href = dataStr;
+                a.download = filename;
+                a.click();
+            }
+
+            function runImportReplace(categories, payload) {
+                let summary = [];
+                categories.forEach(cat => {
+                    if (!payload[cat]) return;
+                    const prepared = migrateArray(
+                        payload[cat].map((item, i) => normalizeImportedItem(item, i, i * 60000, cat))
+                    );
+                    saveStoredData(cat, prepared, true);
+                    summary.push(`${CATEGORIES[cat].title}: ${prepared.length} pozycji`);
+                });
+                showSaveToast();
+                refreshCurrentCategoryIfNeeded(categories);
+                restoreActiveCategoryFromBackup(payload);
+                alert('Wczytano i zastąpiono:\n' + summary.join('\n'));
+            }
+
+            function runImportMerge(categories, payload) {
+                let lines = [];
+                categories.forEach(cat => {
+                    if (!payload[cat]) return;
+                    const current = loadStoredData(cat);
+                    const { data, added, skipped } = mergeIntoArray(current, payload[cat], cat);
+                    saveStoredData(cat, data, true);
+                    lines.push(`${CATEGORIES[cat].title}: +${added}` + (skipped ? `, pominięto ${skipped}` : ''));
+                });
+                showSaveToast();
+                refreshCurrentCategoryIfNeeded(categories);
+                restoreActiveCategoryFromBackup(payload);
+                alert('Dopisano:\n' + lines.join('\n'));
+            }
+
+            function runImportUpdate(categories, payload) {
+                let lines = [];
+                categories.forEach(cat => {
+                    if (!payload[cat]) return;
+                    const current = loadStoredData(cat);
+                    const { data, updated, notFound } = updateArrayFromImport(current, payload[cat], cat);
+                    saveStoredData(cat, data, true);
+                    lines.push(`${CATEGORIES[cat].title}: zaktualizowano ${updated}` + (notFound ? `, brak w bazie: ${notFound}` : ''));
+                });
+                showSaveToast();
+                refreshCurrentCategoryIfNeeded(categories);
+                restoreActiveCategoryFromBackup(payload);
+                alert('Aktualizacja:\n' + lines.join('\n'));
+            }
+
+            document.getElementById('backupCatAll').addEventListener('change', function() {
+                const checked = this.checked;
+                document.querySelectorAll('.backup-cat-cb').forEach(cb => { cb.checked = checked; });
+            });
+
+            document.querySelectorAll('.backup-cat-cb').forEach(cb => {
+                cb.addEventListener('change', () => {
+                    const all = Object.keys(CATEGORIES);
+                    const selected = getSelectedBackupCategories();
+                    document.getElementById('backupCatAll').checked =
+                        selected.length === all.length;
+                });
+            });
+
+            document.getElementById('backupModalCancel').addEventListener('click', closeBackupModal);
+            backupModal.addEventListener('click', e => { if (e.target === backupModal) closeBackupModal(); });
+
+            document.getElementById('backupModalRun').addEventListener('click', function() {
+                const categories = getSelectedBackupCategories();
+                if (!categories.length) {
+                    alert('Zaznacz co najmniej jedną sekcję.');
+                    return;
+                }
+                pendingBackupCategories = categories;
+                const action = pendingBackupAction;
+
+                if (action === 'export') {
+                    runExport(categories);
+                    closeBackupModal();
+                    return;
+                }
+
+                if (action === 'import-replace') {
+                    if (!confirm(`Zastąpić dane w ${categories.length} sekcji(ach)? Obecna zawartość tych sekcji zostanie nadpisana.`)) return;
+                }
+                if (action === 'import-update') {
+                    if (!confirm('Zaktualizować gatunki i opisy? Oceny i recenzje zostaną bez zmian.')) return;
+                }
+
+                closeBackupModal(false);
+                document.getElementById('backupImportFile').click();
+            });
+
+            document.getElementById('exportBtn').addEventListener('click', () => openBackupModal('export'));
+            document.getElementById('importBtn').addEventListener('click', () => openBackupModal('import-replace'));
+            document.getElementById('mergeImportBtn').addEventListener('click', () => openBackupModal('import-merge'));
+            document.getElementById('updateImportBtn').addEventListener('click', () => openBackupModal('import-update'));
+
+            document.getElementById('backupImportFile').addEventListener('change', function(e) {
+                const file = e.target.files[0];
+                const action = pendingBackupAction;
+                const categories = pendingBackupCategories;
+                e.target.value = '';
+                if (!file || !action || !categories.length) return;
+
+                const reader = new FileReader();
+                reader.onload = function(ev) {
+                    try {
+                        const raw = JSON.parse(ev.target.result);
+                        const payload = parseImportPayload(raw, categories);
+                        if (action === 'import-replace') runImportReplace(categories, payload);
+                        else if (action === 'import-merge') runImportMerge(categories, payload);
+                        else if (action === 'import-update') runImportUpdate(categories, payload);
+                    } catch (err) {
+                        alert(err.message || 'Nie udało się wczytać pliku JSON.');
+                    }
+                    pendingBackupAction = null;
+                    pendingBackupCategories = [];
+                };
+                reader.readAsText(file);
+            });
+
+            // --- PRZEŁĄCZNIK KATEGORII u góry strony ---
+            document.querySelectorAll('.category-btn').forEach(btn => {
+                btn.addEventListener('click', () => switchCategory(btn.dataset.category));
+            });
+
+            // --- BREAK BASE (Electron): pasek folderu danych ---
+            async function initDataDirBar() {
+                if (!isElectronApp || !window.breakBaseAPI) return;
+                const bar = document.getElementById('dataDirBar');
+                const pathEl = document.getElementById('dataDirPath');
+                if (!bar || !pathEl) return;
+                bar.style.display = 'block';
+                try {
+                    pathEl.textContent = await window.breakBaseAPI.getDataDir();
+                } catch {
+                    pathEl.textContent = '(nieznany)';
+                }
+                document.getElementById('chooseDataDirBtn')?.addEventListener('click', async () => {
+                    const dir = await window.breakBaseAPI.chooseDataDir();
+                    if (dir) {
+                        alert('Folder danych zmieniony.\n\nUruchom ponownie Break Base, żeby wczytać dane z:\n' + dir);
+                    }
+                });
+                document.getElementById('openDataDirBtn')?.addEventListener('click', () => {
+                    window.breakBaseAPI.openDataDir();
+                });
+            }
+
+            if (window.breakBaseAPI?.onRefreshView) {
+                window.breakBaseAPI.onRefreshView(refreshView);
+            }
+
+            // --- START APLIKACJI ---
+            initComboboxes();
+            initTagCombos();
+            loadCategoryData(currentCategory);
+            updateUI();
+            initDataDirBar();
+        });
+    </script>
+</body>
+</html>
